@@ -1,7 +1,5 @@
 # 🏡 AwayFromHome
 
-![AwayFromHome — a fungal keeper stone standing watch over an empty pen](icon.png)
-
 ![Valheim Mod](https://img.shields.io/badge/Valheim-Idle_Production-orange.svg)
 [![Multiplayer Compatible](https://img.shields.io/badge/Multiplayer-Server--Synced-blue.svg)]()
 [![Framework](https://img.shields.io/badge/Requires-BepInEx-red.svg)]()
