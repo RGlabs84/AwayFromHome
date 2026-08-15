@@ -1,8 +1,8 @@
 {
     "name": "AwayFromHome",
     "version_number": "1.0.0",
-    "website_url": "",
-    "description": "Build a Keeper Stone and that place keeps living while you are elsewhere. Six slots that feed your animals and reload your smelters, a leash you can shape and see, and production that no longer stops dead on an empty server. Install on the server too.",
+    "website_url": "https://discord.com/invite/GTTCnGS6Ym",
+    "description": "Build a Keeper Stone and that place keeps living while you are elsewhere. Six slots that feed your animals and reload your smelters, a leash you can shape and see, and production that no longer stops dead on an empty server. Server install required.",
     "dependencies": [
         "denikson-BepInExPack_Valheim-5.4.2333"
     ]
