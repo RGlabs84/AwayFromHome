@@ -1,0 +1,9 @@
+{
+  "mode": "refine",
+  "preview_task_id": "019ff348-ddc0-7f73-99c1-984194dab31a",
+  "enable_pbr": true,
+  "texture_resolution": "4k",
+  "remove_lighting": true,
+  "ai_model": "latest",
+  "texture_prompt": "Deep indigo blue mushroom caps with angular Norse runes glowing pale cyan, pale cyan gills underneath, dark weathered mossy bark stalk, aged black iron bands and brown leather straps, damp green moss at the twisted roots."
+}

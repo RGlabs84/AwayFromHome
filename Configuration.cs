@@ -1,0 +1,183 @@
+using BepInEx.Configuration;
+using ServerSync;
+using UnityEngine;
+
+namespace AwayFromHome
+{
+    public static class Configuration
+    {
+        // Every dial in this mod changes what the keeper actually DOES to a shared world - how far it
+        // reaches, how long it holds a site, whether it can cross onto a dedicated server's distant
+        // sectors. A client quietly running a longer Ring or shorter SettleTimeout than everyone else on
+        // the server is a real behavioural split, not a cosmetic one, so every entry below is synced and
+        // the server is always the source of truth once LockConfiguration is on (the default).
+        public static ConfigSync configSync = new ConfigSync("wubarrk.AwayFromHome")
+        {
+            DisplayName = "Away From Home",
+            // MINIMUM EQUALS CURRENT, and at 1.0.0 that is trivially true - there is no earlier public
+            // version for a client to be running. It is spelled out rather than left implicit because the
+            // rule for RAISING it later is the thing worth writing down while it is still cheap:
+            //
+            // Lock out only a client that would BEHAVE differently. A release that is purely server-side
+            // does not earn a bump, however large it is - an older client behaves identically against it,
+            // and kicking those players buys nothing. A release that changes the PREFAB always earns one,
+            // however small it is, and the reason is severe: ZNetScene.CreateObjectsSorted DESTROYS any
+            // object whose prefab hash it cannot resolve. A client whose Keeper Stone does not match the
+            // server's is not a cosmetic mismatch, it is a route to permanently deleting placed stones.
+            CurrentVersion = "1.0.0",
+            MinimumRequiredVersion = "1.0.0"
+        };
+
+        public static ConfigEntry<bool> lockConfiguration;
+
+        public static ConfigEntry<bool> enabled;
+        public static ConfigEntry<int> ring;
+        public static ConfigEntry<float> scanIntervalSeconds;
+        public static ConfigEntry<float> dwellSeconds;
+        public static ConfigEntry<float> minimumCycleSeconds;
+        public static ConfigEntry<float> settleTimeoutSeconds;
+        public static ConfigEntry<float> settleRadius;
+        public static ConfigEntry<float> claimIntervalSeconds;
+        public static ConfigEntry<int> maxSitesPerPlayer;
+        public static ConfigEntry<bool> adminBypass;
+        public static ConfigEntry<float> livestockLeashMeters;
+        public static ConfigEntry<float> maxLeashMeters;
+        public static ConfigEntry<bool> autoFeed;
+        public static ConfigEntry<bool> restockProduction;
+        public static ConfigEntry<float> productionReachMeters;
+        public static ConfigEntry<bool> creditOfflineProduction;
+        public static ConfigEntry<bool> allowRemoteSites;
+        public static ConfigEntry<bool> verboseLogging;
+
+        // Local-only: which key opens the menu, and cosmetics for the window. These are personal
+        // preferences with no effect on shared world state, so - unlike everything above - they are
+        // deliberately never added to configSync and stay editable per-client even while locked.
+        public static ConfigEntry<KeyCode> menuKey;
+        public static ConfigEntry<Color> uiGoldColour;
+
+        public static void Init(ConfigFile config)
+        {
+            lockConfiguration = config.Bind("0 - Server Sync", "LockConfiguration", true,
+                "If true (default), every setting below is locked to the server's value for anyone who is not an admin - the whole point of making this mod server-authoritative. Turn off only for local testing.");
+            configSync.AddLockingConfigEntry(lockConfiguration);
+
+            enabled = config.Bind("1 - General", "Enabled", true,
+                "Master switch. If false, no sites are kept alive - the mod is completely inert.");
+            configSync.AddConfigEntry(enabled);
+
+            ring = config.Bind("1 - General", "Ring", 1,
+                new ConfigDescription(
+                    "How many zones out from a site's centre get loaded and claimed, per axis. 1 = 3x3 zones (192m across), which covers any sane pen or workshop. 2 = 5x5 (320m). Clamped - a wider ring is a guaranteed hitch on any hardware.",
+                    new AcceptableValueRange<int>(1, 2)));
+            configSync.AddConfigEntry(ring);
+
+            scanIntervalSeconds = config.Bind("1 - General", "StoneScanIntervalSeconds", 60f,
+                new ConfigDescription(
+                    "How often the server re-scans the world for standing Keeper Stones. Placing or destroying one triggers an immediate re-scan anyway, so this only catches changes nothing told the server about - a stone destroyed by a raid, or a world edited offline. The scan walks the whole ZDO index, so on a very large world do not set it aggressively low.",
+                    new AcceptableValueRange<float>(10f, 600f)));
+            configSync.AddConfigEntry(scanIntervalSeconds);
+
+            // 180, up from 25 originally and 90 briefly. Dwell is the ONLY dial that buys real throughput:
+            // a site can never receive more than 1/N of wall-clock time (one site is held at a time), and
+            // a longer dwell walks right up to that ceiling while a shorter cycle cannot move it at all.
+            // At 25s with four sites a boar needed the better part of a day to tame; at 180s it is hours.
+            //
+            // What made this safe to raise was LivestockPin. Long dwells mean more accumulated creature
+            // simulation, which is what let penned animals grind their way out of a fence - so before the
+            // pin, throughput and keeping your livestock were directly opposed. They no longer are.
+            dwellSeconds = config.Bind("2 - Rotation", "DwellSeconds", 180f,
+                new ConfigDescription(
+                    "How long the keeper holds each site alive per visit, after it settles. Long enough for a smelter/kiln/spinning wheel to drain its full backlog (their production accumulator resets and starts draining the instant the site is owned and loaded - one natural tick is enough) and for a few real taming/love-point ticks to land for animals (those genuinely need loaded+owned wall-clock time, not just a visit). Very small pens/workshops need less; ranches you actually want breeding faster benefit from more.",
+                    new AcceptableValueRange<float>(5f, 300f)));
+            configSync.AddConfigEntry(dwellSeconds);
+
+            minimumCycleSeconds = config.Bind("2 - Rotation", "MinimumCycleSeconds", 600f,
+                new ConfigDescription(
+                    "How long a full rotation must take, at minimum. If a lap of every site finishes sooner, the keeper waits out the difference before starting the next one. This is a SAFETY dial, not a performance one. Each visit loads a site and then unloads it again, and every one of those cycles re-instantiates the buildings and re-seats the animals from their saved positions - which is a chance for a creature standing against a fence to be resolved onto the wrong side of it. Left unpaced, three sites are each loaded and unloaded roughly once a minute, about a thousand times a day, and those chances add up: penned animals drift out over time. Fewer, longer visits give the same loaded wall-clock time with a fraction of the churn. The cap on how high this can go is the smelter forfeiture window - keep the whole cycle under ~55 minutes.",
+                    new AcceptableValueRange<float>(0f, 3000f)));
+            configSync.AddConfigEntry(minimumCycleSeconds);
+
+            settleTimeoutSeconds = config.Bind("2 - Rotation", "SettleTimeoutSeconds", 20f,
+                "How long the keeper waits for a site's terrain/objects to finish streaming in before giving up on that visit and moving to the next site. A site that times out is retried next rotation - nothing is lost, the visit is just skipped once.");
+            configSync.AddConfigEntry(settleTimeoutSeconds);
+
+            settleRadius = config.Bind("2 - Rotation", "SettleCheckRadiusMeters", 100f,
+                "Radius, in metres, checked for queued terrain-mesh rebuilds when deciding a site has finished loading. Matches the anchor's own settle test.");
+            configSync.AddConfigEntry(settleRadius);
+
+            claimIntervalSeconds = config.Bind("2 - Rotation", "ReclaimIntervalSeconds", 5f,
+                "While a site is held, how often (seconds) the keeper re-scans for newly-unowned ZDOs in range and claims them. Claims are polite: a ZDO already owned by a real player, or by another keeper, is never touched.");
+            configSync.AddConfigEntry(claimIntervalSeconds);
+
+            maxSitesPerPlayer = config.Bind("1 - General", "MaxSitesPerPlayer", 3,
+                new ConfigDescription(
+                    "How many Keeper Stones one character may have standing at once. 0 = unlimited. This is the mod's real economy: every extra site lengthens the rotation for EVERYONE on the server, and a cycle slower than ~55 minutes starts costing smelters production between visits, so an unlimited server is one player away from making the feature useless for the rest. Enforced twice - the hammer refuses to place past the limit, and the server independently tends only this many per character, so a client running an edited config gains nothing.",
+                    new AcceptableValueRange<int>(0, 50)));
+            configSync.AddConfigEntry(maxSitesPerPlayer);
+
+            adminBypass = config.Bind("1 - General", "AdminBypass", true,
+                "Whether server admins are exempt from MaxSitesPerPlayer. On by default, matching the rest of this stable - an admin is the person who SETS the economy and routinely needs stones the limit would refuse (test sites, a server hub, a build they are fixing for someone else). This is enforced in both places the cap is: the hammer stops refusing placements, and the server tends every one of an admin's stones instead of the first few. Turn it off for a server where admins are expected to live under the same rule as everyone else. Note the honest limit of the mechanism: which stones are exempt is remembered ON THE STONE, so it survives the admin logging off - which also means a determined client running a patched assembly could stamp its own. MaxSitesPerPlayer is a courtesy dial for keeping the rotation short, not a security boundary, and never was.");
+            configSync.AddConfigEntry(adminBypass);
+
+            livestockLeashMeters = config.Bind("2 - Rotation", "LivestockLeashMeters", 12f,
+                new ConfigDescription(
+                    "The leash a Keeper Stone starts with, in metres, before anyone sets one on it. A new stone starts as a CIRCLE of this radius; its owner can change it to a square or a rectangle at the stone, which is what pens that are not round need. Either way it is centred on the stone, which is why the stone belongs in the MIDDLE of the pen: an animal is judged by its distance from the stone, so an off-centre stone means the far corner of the pen is outside the leash and its occupants get walked back from it forever. 0 means new stones start unleashed. This is only the starting value - each stone carries its own radius, set by its owner at the stone, and MaxLeashMeters is the ceiling. The leash exists because a held site has NO PLAYER in it: creature AI still runs, but with nobody to orient on, animals wander continuously and lean on fence colliders for minutes at a time until they penetrate them - drifts of 80-100m in a single visit have been measured.",
+                    new AcceptableValueRange<float>(0f, 200f)));
+            configSync.AddConfigEntry(livestockLeashMeters);
+
+            maxLeashMeters = config.Bind("2 - Rotation", "MaxLeashMeters", 40f,
+                new ConfigDescription(
+                    "The largest leash any player may set on their own Keeper Stone, measured as distance FROM THE STONE. This is the dial that actually binds, and it is deliberately SEPARATE from LivestockLeashMeters: folding the two together looked tidy and was wrong, because it made the starting value the ceiling as well, so anybody whose pen was larger than the default could not set a leash big enough to fit it and their animals were hauled back from their own fence line forever. Lower it to rein in every site at once - existing stones are clamped to it on read, so it takes effect immediately without editing a single stone. Note what this means for the square and rectangular pens: it bounds each half-extent, so a 40 here allows a pen 80m across, whose CORNER sits about 57m from the stone. That is deliberate rather than an oversight - clamping the corner instead would mean the size a player set and the pen they got were different numbers, which is a far worse thing for them to discover. Keep it comfortably larger than the biggest pen on the server and comfortably smaller than the distance an escaped animal reaches, since everything inside the outline is territory the keeper will not correct.",
+                    new AcceptableValueRange<float>(0f, 200f)));
+            configSync.AddConfigEntry(maxLeashMeters);
+
+            autoFeed = config.Bind("1 - General", "AutoFeed", true,
+                new ConfigDescription(
+                    "Whether a stocked Keeper Stone puts food out for the animals around it. Valheim only advances taming and breeding while an animal is FED, so on an unattended site this is not a convenience on top of the keeper - it is the thing that lets taming actually finish rather than sitting at the same percentage forever. The stone places ONE real serving on the ground in front of itself and replaces it once it has been eaten, because the game's animals can only ever find food as a physical item in the world; there is no way to make them eat out of a chest, and pretending otherwise would mean inventing meals that never happened. Nothing is spent unless a kept animal within the leash is genuinely hungry, and nothing is put out while a site is still loading. Turn this off to leave feeding entirely to the player, or to another mod.",
+                    null));
+            configSync.AddConfigEntry(autoFeed);
+
+            restockProduction = config.Bind("1 - General", "RestockProduction", true,
+                new ConfigDescription(
+                    "Whether a stocked Keeper Stone reloads the smelters, kilns, blast furnaces, windmills, spinning wheels and eitr refineries around it from its own six slots. This is the other half of CreditOfflineProduction and the two are only worth much together: that one hands a furnace back the time a frozen server clock owed it, so it genuinely burns through its load while nobody is there - and then stops, because nobody is there to reload it. A full hopper is about seventeen minutes of a rotation that can run for days. The stone walks exactly the path a player's hand walks (the same allowed-item check, then vanilla's own add-ore/add-fuel), so nothing is created, nothing skips a validation, and a furnace that would refuse an item from you refuses it from the stone. While AutoFeed is on, food that animals near the stone eat is never spent this way, so a lox pen beside a windmill does not get its barley ground into flour - turning AutoFeed off makes that stone a pure supply depot and lifts the reservation, which is the right reading of 'this stone does not feed animals'. Turn this off to leave restocking entirely to the player, or to another mod.",
+                    null));
+            configSync.AddConfigEntry(restockProduction);
+
+            productionReachMeters = config.Bind("1 - General", "ProductionReachMeters", 24f,
+                new ConfigDescription(
+                    "How far from a Keeper Stone its six slots will reload production pieces, in metres. 0 switches restocking off by radius alone. Deliberately much smaller than a site (which is 192m across) and deliberately NOT tied to the leash: the leash is a pen for animals and this is an arm's reach for a workshop, and a player who wants a big pen has no reason to also want their stone feeding a neighbour's furnaces on the far side of the site. Capped below one zone (64m) because the scan for producers only ever looks at the stone's own zone and its eight neighbours, so a larger number here would silently find nothing beyond that.",
+                    new AcceptableValueRange<float>(0f, 48f)));
+            configSync.AddConfigEntry(productionReachMeters);
+
+            creditOfflineProduction = config.Bind("2 - Rotation", "CreditOfflineProduction", true,
+                "Whether smelters, kilns, blast furnaces, spinning wheels and windmills at a kept site are given the time a DEDICATED SERVER'S FROZEN CLOCK owed them. Valheim's server stops advancing world time entirely while no players are connected (ZNet.UpdateNetTime returns early on zero players), and every one of those machines measures its progress against that clock - so on an empty server they do not advance by a single second no matter who owns them or how long the keeper holds the site. With this on, each machine is given the real elapsed time since the keeper last tended it, and vanilla's own production code does the rest under its own rules, including its one-hour-per-gap ceiling. Nothing global is touched: the world clock, day/night and everything else stay exactly as Valheim intends. Turn this off for strictly vanilla timing, and accept that production stops whenever the server is empty. Has no effect on a server with players on it, where the clock runs normally and the correction computes to zero by itself.");
+            configSync.AddConfigEntry(creditOfflineProduction);
+
+            allowRemoteSites = config.Bind("3 - Dedicated Server", "AllowRemoteSites", true,
+                "Server-side authority. If this client is a pure client of a DEDICATED server (not the host), sites more than one active-area away need the server to stream their sectors on request. Set false on the server to refuse that streaming entirely - every connected client's Away From Home then only reaches sites inside their own normal view range, same as vanilla.");
+            configSync.AddConfigEntry(allowRemoteSites);
+
+            verboseLogging = config.Bind("9 - Debug", "VerboseLogging", false,
+                "Logs every settle/claim/hold step at Info level instead of just rotation summaries. Useful for diagnosing a site that never seems to settle.");
+            configSync.AddConfigEntry(verboseLogging);
+
+            menuKey = config.Bind("8 - Menu", "MenuKey", KeyCode.F7,
+                "Opens/closes the ADMIN panel - every Keeper Stone on the server, with the power to remove any of them. Does nothing if you are not an admin: players mark a site by building a Keeper Stone and read it by looking at it, so there is no player menu to open. Purely local - never locked, never synced.");
+
+            uiGoldColour = config.Bind("8 - Menu", "MenuAccentColour", new Color(0.80f, 0.62f, 0.26f, 1f),
+                "The menu's metal accent colour. Purely local cosmetics.");
+        }
+
+        // Local self-check, same shape as the sibling mods in this stable: true on the server always,
+        // true on a client only once the server has told THIS connection it's exempt from the lock.
+        //
+        // "TRUE ON THE SERVER ALWAYS" IS A TRAP WORTH SPELLING OUT, because it reads like an admin test
+        // and is not one. ServerSync's IsAdmin is `lockExempt || isSourceOfTruth`, and isSourceOfTruth is
+        // true on the server - so this answers "may THIS MACHINE edit the config", which server-side is
+        // unconditionally yes. Any server-side rule that used it to mean "is the player behind this
+        // request an admin" would evaluate true for everyone. Use it only in code running on the machine
+        // whose own privileges are the question (a placement prefix, the menu); for a rule about some
+        // OTHER player, ask SiteRegistry.IsAuthorizedAdmin or AdminSites.
+        public static bool IsAdmin => configSync.IsAdmin;
+    }
+}

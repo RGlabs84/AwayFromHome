@@ -1,0 +1,34 @@
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+.idea/
+.vs/
+*.user
+*.suo
+*.pdb
+
+# Machine-local agent settings (absolute paths, local profile names)
+.claude/settings.local.json
+
+# Left behind when a HexiumDist package gets unpacked in place - the zip beside it is the artifact
+HexiumDist/AwayFromHome-v*/
+
+# The Unity project that bakes the Keeper Stone's AssetBundle is kept, because
+# Unity/Assets/Editor/KeeperStoneBundleBuilder.cs is the only record of how the art is produced and the
+# csproj's own comment points at it. What is NOT kept is everything Unity regenerates:
+#   Library/      1.9 GB of import cache and PackageCache - by far the largest thing in this tree
+#   Logs/, Temp/, obj/, UserSettings/   per-machine, per-run
+#   AssetBundles/ build OUTPUT. The shipped copy is Assets/awayfromhome_kit, which the DLL embeds; the
+#                 copy between the two is manual, and committing both invites shipping the stale one.
+Unity/Library/
+Unity/Logs/
+Unity/Temp/
+Unity/obj/
+Unity/UserSettings/
+Unity/AssetBundles/
+
+# Stray downloads that landed in COMPAT/ and are not source - that folder holds compatibility SHIMS
+# (PetPantryConflict.cs), nothing else.
+COMPAT/*.zip
+COMPAT/*.blob

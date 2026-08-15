@@ -1,0 +1,105 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>AwayFromHome</AssemblyName>
+    <Description>Keeps ranches breeding, smelters smelting, and outposts running while you're elsewhere in the world.</Description>
+    <Version>1.0.0</Version>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>AwayFromHome</RootNamespace>
+    <NoWarn>CS8632;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <!-- The Unity project that bakes the asset bundle lives INSIDE this folder, and an SDK-style project
+       globs every .cs beneath it - which sweeps up Unity's whole PackageCache (visualscripting, ugui,
+       render-pipelines...) and fails the build with hundreds of duplicate-definition errors. It is
+       editor-side tooling, never part of the plugin, so it is removed from every default item group. -->
+  <ItemGroup>
+    <Compile Remove="Unity\**" />
+    <None Remove="Unity\**" />
+    <EmbeddedResource Remove="Unity\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The Keeper Stone's mesh + albedo, baked by Unity\Assets\Editor\KeeperStoneBundleBuilder.cs.
+         Embedded rather than shipped beside the DLL so the Thunderstore package stays a single plugin
+         file and the bundle can never go missing or fall out of sync with the assembly that loads it.
+         LogicalName is pinned so KeeperStone.LoadBundle's suffix match cannot be broken by a folder
+         rename. Rebuild the bundle before rebuilding the mod if the art changes. -->
+    <EmbeddedResource Include="Assets\awayfromhome_kit" LogicalName="AwayFromHome.awayfromhome_kit" />
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.1" PrivateAssets="all" />
+    <Reference Include="assembly_valheim">
+      <HintPath>..\libs-Tools\assembly_valheim.dll</HintPath>
+      <Publicize>true</Publicize>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="assembly_utils">
+      <HintPath>..\libs-Tools\assembly_utils.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="BepInEx">
+      <HintPath>..\libs-Tools\BepInEx.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>..\libs-Tools\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>..\libs-Tools\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>..\libs-Tools\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>..\libs-Tools\UnityEngine.PhysicsModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- ServerSync.cs's config-mismatch popup and the styled menu both touch UI/text types. -->
+    <Reference Include="UnityEngine.UI">
+      <HintPath>..\libs-Tools\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIModule">
+      <HintPath>..\libs-Tools\UnityEngine.UIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.IMGUIModule">
+      <HintPath>..\libs-Tools\UnityEngine.IMGUIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextRenderingModule">
+      <HintPath>..\libs-Tools\UnityEngine.TextRenderingModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>..\libs-Tools\Unity.TextMeshPro.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>..\libs-Tools\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- The Keeper Stone's mesh/albedo ship as an embedded AssetBundle. -->
+    <Reference Include="UnityEngine.AssetBundleModule">
+      <HintPath>..\libs-Tools\UnityEngine.AssetBundleModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- MSBuild tasks, deliberately NOT a shell Exec. This was `mkdir` + `copy /Y`, which is cmd.exe
+       syntax and broke the build on any non-Windows machine in two separate ways: `copy` is not a
+       program on Linux/macOS (the target died with exit code 127 AFTER a perfectly successful compile,
+       which reads like a code error and is not one), and `mkdir` without -p errors on every rebuild once
+       the directory exists. MakeDir and Copy are built into MSBuild, behave identically on every
+       platform, treat an existing directory as a no-op, and overwrite by default the way /Y did. The
+       backslashes are fine as written - MSBuild normalises path separators per platform. -->
+  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+    <MakeDir Directories="$(ProjectDir)HexiumDist\plugins" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ProjectDir)HexiumDist\plugins" />
+  </Target>
+
+</Project>

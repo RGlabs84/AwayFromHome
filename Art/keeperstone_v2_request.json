@@ -1,0 +1,9 @@
+{
+  "mode": "preview",
+  "prompt": "A wild Norse fungal totem: one thick gnarled bark-like stalk bound with iron bands and leather straps. Four broad mushroom caps of deep indigo blue erupt from the stalk at irregular heights, each tilted at a different angle and jutting out to one side, sprawling, lopsided and asymmetric. NOT stacked in even tiers, not symmetrical, not a pagoda, not centred. Angular runes are carved deep into the caps and filled with pale cyan pigment, and the gills beneath are pale cyan. Mossy blue mushrooms crowd the twisted root base. Ancient, weathered. One solid connected object, no lantern, no chain.",
+  "art_style": "realistic",
+  "should_remesh": true,
+  "topology": "triangle",
+  "target_polycount": 8000,
+  "ai_model": "latest"
+}
