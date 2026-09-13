@@ -92,6 +92,13 @@ namespace AwayFromHome
         /// </summary>
         public static GameObject PrefabHolder => Holder;
 
+        /// <summary>
+        /// No graphics device - a dedicated server. Used only to caption log lines whose "failure" is
+        /// the expected outcome there, never to change what the mod actually does.
+        /// </summary>
+        private static bool Headless =>
+            SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null;
+
         // ---- asset bundle ----
 
         private static bool LoadBundle()
@@ -151,6 +158,11 @@ namespace AwayFromHome
             try
             {
                 if (ZNetScene.instance == null || !ObjectDbReady()) return;
+
+                // Not part of the Keeper Stone, but it wants exactly the same moment: both ZNetScene and
+                // ObjectDB populated, and re-entrant so it does not matter which hook gets here first.
+                BlastFurnaceOres.Apply();
+
                 if (!EnsureClone()) return;
                 RegisterInZNetScene();
                 AddToHammer();
@@ -203,6 +215,12 @@ namespace AwayFromHome
         // never render pink from a pipeline mismatch. (Avalor's builder documents the same reasoning.)
         private static void SwapVisual(GameObject go)
         {
+            // DonorPrefab is sign_notext, whose only renderer is safe to take by position. If this ever
+            // changes donors, take that seriously first: LetItGrow's donors (wood_pole2, piece_chest_wood)
+            // gained a snow-cap child as their FIRST MeshRenderer in 1.0, so picking "the first renderer"
+            // silently painted their clone with the snow shell's vertex-extrusion shader instead of the
+            // real material - shredded geometry, no error. Select by shader name (keep Custom/Piece,
+            // reject "Valheim/Snow Mesh"), never by hierarchy order, the moment DonorPrefab changes.
             MeshFilter mf = go.GetComponentInChildren<MeshFilter>(true);
             MeshRenderer mr = go.GetComponentInChildren<MeshRenderer>(true);
             if (!IsAlive(mf) || !IsAlive(mr))
@@ -246,7 +264,15 @@ namespace AwayFromHome
                 NeutraliseDonorSurface(m);
 
                 mr.sharedMaterials = new[] { m };
-                Plugin.Log.LogInfo($"AwayFromHome: Keeper Stone material '{m.shader?.name}' bound:{(string.IsNullOrEmpty(bound) ? " NOTHING - none of the expected texture slots exist on this shader" : bound)}");
+                // On a headless server every one of these binds "fails", and none of it means anything:
+                // with no graphics device Valheim's shaders do not load, the donor material falls back to
+                // Hidden/InternalErrorShader, and that fallback declares NO properties at all - so every
+                // HasProperty check misses and the line reads as a total binding failure on a server that
+                // is not drawing anything in the first place. Labelled here rather than left to the
+                // reader, because this exact line has been mistaken for the cause of an appearance bug.
+                Plugin.Log.LogInfo(
+                    $"AwayFromHome: Keeper Stone material '{m.shader?.name}' bound:{(string.IsNullOrEmpty(bound) ? " NOTHING - none of the expected texture slots exist on this shader" : bound)}" +
+                    (Headless ? " (no graphics device - shaders do not load headlessly, so this says nothing about how a client renders the stone)" : ""));
                 DumpMaterial(m);
             }
 
@@ -342,6 +368,51 @@ namespace AwayFromHome
                 foreach (string prop in new[] { "_Glossiness", "_Smoothness", "_Gloss" })
                     if (m.HasProperty(prop)) { m.SetFloat(prop, 0.15f); set.Add(prop + "=0.15"); }
 
+                // THE DONOR'S TINT. Custom/Piece multiplies _Color into _MainTex, so whatever colour
+                // sign_notext was authored with silently re-tints our albedo. The glTF material declares
+                // no baseColorFactor, which in glTF means white - so white is not a preference here, it is
+                // literally what the asset specifies. Cloning a donor material and never resetting this is
+                // the one remaining way the shipped texture could reach the screen recoloured.
+                foreach (string prop in new[] { "_Color", "_BaseColor", "_TintColor" })
+                    if (m.HasProperty(prop)) { m.SetColor(prop, Color.white); set.Add(prop + "=white"); }
+
+                // VALHEIM'S PER-PIECE VALUE NOISE, and it is a real modification rather than a setting.
+                // Custom/Piece samples _NoiseTex in world space and multiplies _ValueNoise worth of it into
+                // the albedo. It exists so a wall of identical wooden panels does not read as tiled, and on
+                // a vanilla piece it is invisibly correct. On a one-off hand-textured monument it is just a
+                // dirty mottle laid over artwork that already has its own variation - the donor ships it at
+                // 0.3, and it applies to every texel we bind. Zeroed so the stone shows the authored
+                // texture and nothing else.
+                foreach (string prop in new[] { "_ValueNoise", "_ValueNoiseVertex" })
+                    if (m.HasProperty(prop)) { m.SetFloat(prop, 0f); set.Add(prop + "=0"); }
+
+                // THE DONOR'S TEXTURE TILING, and this is the one the property dump could never show.
+                // Every texture slot carries a hidden scale/offset pair (_MainTex_ST and friends) that the
+                // shader applies to the mesh UVs before sampling. It is not a declared shader property, so
+                // DumpMaterial's walk of the property table never listed it, and SetTexture does not touch
+                // it - the clone keeps whatever sign_notext was authored with. A sign's plank texture is
+                // TILED across a flat board; this asset is a single fragmented atlas mapped 1:1 onto 12,222
+                // verts. Any scale other than (1,1) or offset other than (0,0) slides every UV island onto
+                // the wrong part of the atlas, and with an atlas this fragmented the result is not a
+                // stretched texture, it is confetti: hard-edged blue, cream and black patches scattered over
+                // every surface, cap and stem alike - which is exactly what the in-world reports described
+                // while the mesh, the UVs and the texture were all being proven byte-perfect. The glTF
+                // material declares no KHR_texture_transform, so identity is what the asset specifies. The
+                // old values are logged BEFORE the reset so a client log states what the donor had.
+                var tiling = new List<string>();
+                foreach (string prop in new[] { "_MainTex", "_BumpMap", "_EmissionMap", "_MetallicTex", "_MetallicGlossMap" })
+                {
+                    if (!m.HasProperty(prop)) continue;
+                    Vector2 scale = m.GetTextureScale(prop), offset = m.GetTextureOffset(prop);
+                    if (scale != Vector2.one || offset != Vector2.zero)
+                        tiling.Add($"{prop} was scale={scale} offset={offset}");
+                    m.SetTextureScale(prop, Vector2.one);
+                    m.SetTextureOffset(prop, Vector2.zero);
+                }
+                set.Add(tiling.Count == 0
+                    ? "texture tiling already identity"
+                    : "texture tiling reset to identity (" + string.Join("; ", tiling.ToArray()) + ")");
+
                 Plugin.Log.LogInfo(
                     $"AwayFromHome: neutralised the donor's surface - cleared [{(cleared.Count == 0 ? "nothing" : string.Join(", ", cleared.ToArray()))}], " +
                     $"set [{(set.Count == 0 ? "nothing" : string.Join(", ", set.ToArray()))}].");
@@ -367,6 +438,11 @@ namespace AwayFromHome
 
                 var textures = new List<string>();
                 var numbers = new List<string>();
+                // Colours were missing from this dump for the whole of 1.0.x, and their absence is exactly
+                // what let the donor's _Color tint go unnoticed: the log proved _MainTex was bound and said
+                // nothing about what got multiplied over it, so every appearance report was diagnosed
+                // against a picture of the material with the tint cropped out.
+                var colours = new List<string>();
                 int count = sh.GetPropertyCount();
                 for (int i = 0; i < count; i++)
                 {
@@ -374,17 +450,25 @@ namespace AwayFromHome
                     switch (sh.GetPropertyType(i))
                     {
                         case UnityEngine.Rendering.ShaderPropertyType.Texture:
-                            textures.Add($"{name}={(m.GetTexture(name) != null ? m.GetTexture(name).name : "-")}");
+                            // The scale/offset ride along with each slot, and they were the last thing
+                            // left unprinted - see NeutraliseDonorSurface for what that cost.
+                            textures.Add($"{name}={(m.GetTexture(name) != null ? m.GetTexture(name).name : "-")}" +
+                                         $"[st {m.GetTextureScale(name)}/{m.GetTextureOffset(name)}]");
                             break;
                         case UnityEngine.Rendering.ShaderPropertyType.Float:
                         case UnityEngine.Rendering.ShaderPropertyType.Range:
                             numbers.Add($"{name}={m.GetFloat(name):0.##}");
+                            break;
+                        case UnityEngine.Rendering.ShaderPropertyType.Color:
+                        case UnityEngine.Rendering.ShaderPropertyType.Vector:
+                            colours.Add($"{name}={m.GetColor(name)}");
                             break;
                     }
                 }
 
                 Plugin.Log.LogInfo($"AwayFromHome: shader '{sh.name}' textures: {string.Join(", ", textures.ToArray())}");
                 Plugin.Log.LogInfo($"AwayFromHome: shader '{sh.name}' scalars: {string.Join(", ", numbers.ToArray())}");
+                Plugin.Log.LogInfo($"AwayFromHome: shader '{sh.name}' colours: {string.Join(", ", colours.ToArray())}");
             }
             catch (Exception ex)
             {
@@ -417,6 +501,11 @@ namespace AwayFromHome
             p.m_description = "Marks this ground as a kept site. The keeper visits in turn, so the animals here keep breeding and the fires keep burning while you are elsewhere.";
             p.m_enabled = true;
             p.m_category = Piece.PieceCategory.Misc;
+            // 1.0's hammer menu filters by m_usage (a bitfield), not m_category - a clone inherits its
+            // donor's tags (sign_notext's, not Crafting), so without this the stone doesn't list under
+            // any tab a player would think to check. Found by LetItGrow hitting the same thing on their
+            // own clones. Client-side menu grouping only, no ZDO/network effect - no floor bump.
+            p.m_usage = Piece.UsageTagFlags.Crafting;
 
             // No crafting station on purpose. The whole point is marking a REMOTE outpost you have
             // walked away from, and a workbench requirement would mean it could only be placed inside an
@@ -439,7 +528,14 @@ namespace AwayFromHome
             // in, visible - and completely unfindable. Render a real one from the actual mesh.
             Sprite icon = IconRenderer.Render(_mesh, _clone.GetComponentInChildren<MeshRenderer>(true)?.sharedMaterial);
             if (IsAlive(icon)) p.m_icon = icon;
-            else Plugin.Log.LogWarning("AwayFromHome: could not render a build-menu icon - the Keeper Stone will wear the donor's sign icon.");
+            // Headless is the ORDINARY case for this line, not the alarming one: rendering an icon needs a
+            // camera and a render target, and a dedicated server has neither - nor a build menu to show
+            // the icon in. Said out loud because the bare warning has twice sent someone looking for a
+            // fault in a server log that was working perfectly.
+            else if (Headless)
+                Plugin.Log.LogInfo("AwayFromHome: no build-menu icon rendered, which is expected with no graphics device - a dedicated server has no build menu to draw one in. Clients render their own.");
+            else
+                Plugin.Log.LogWarning("AwayFromHome: could not render a build-menu icon - the Keeper Stone will wear the donor's sign icon.");
         }
 
         private static void RegisterInZNetScene()

@@ -28,6 +28,10 @@ Unity/obj/
 Unity/UserSettings/
 Unity/AssetBundles/
 
+# KeeperStoneTextureDump.cs's menu command output (PNGs re-dumped from the baked bundle for eyeballing) -
+# regenerable debug output, same reasoning as AssetBundles/ above.
+Unity/TextureDump/
+
 # Stray downloads that landed in COMPAT/ and are not source - that folder holds compatibility SHIMS
 # (PetPantryConflict.cs), nothing else.
 COMPAT/*.zip

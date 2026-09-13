@@ -28,6 +28,7 @@ namespace AwayFromHome
     // another keeper's (first come, first served). Never fight either.
     public static class OwnershipClaim
     {
+        private static readonly int TerrainCompilerPrefab = "_TerrainCompiler".GetStableHashCode();
         private static readonly List<ZDO> Scratch = new List<ZDO>();
 
         // THE BUG THIS EXISTS TO FIX, which was the single biggest thing wrong with this mod.
@@ -73,7 +74,7 @@ namespace AwayFromHome
             try
             {
                 Scratch.Clear();
-                ZDOMan.instance.FindSectorObjects(ZoneSystem.GetZone(pos), ring, 0, Scratch);
+                ZoneCompat.FindSector(ZoneSystem.GetZone(pos), ring, 0, Scratch);
                 long myId = ZDOMan.GetSessionID();
                 int claimed = 0;
                 bool hasSmelter = false;
@@ -93,6 +94,11 @@ namespace AwayFromHome
                     }
 
                     if (zdo.HasOwner() && !IsAbandoned(zdo.GetOwner(), myId)) continue;
+                    // Never own a zone's terrain record. Nothing the keeper does writes terrain, and
+                    // an owned compiler is the one thing that turns vanilla's "found another terrain
+                    // compiler, removing it" from a GameObject swap into ZDOMan.DestroyZDO on the
+                    // zone's only terrain data. See ZoneAnchor for the day that happened.
+                    if (zdo.GetPrefab() == TerrainCompilerPrefab) continue;
                     zdo.SetOwner(myId);
                     claimed++;
                 }

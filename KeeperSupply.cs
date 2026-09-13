@@ -294,7 +294,7 @@ namespace AwayFromHome
                 // that, so a producer in range cannot possibly be further out than one zone, and scanning
                 // the full 5x5 a Ring=2 site loads would be reading four times the ZDOs to find nothing.
                 Scratch.Clear();
-                ZDOMan.instance.FindSectorObjects(ZoneSystem.GetZone(here), 1, 0, Scratch);
+                ZoneCompat.FindSector(ZoneSystem.GetZone(here), 1, 0, Scratch);
 
                 foreach (ZDO zdo in Scratch)
                 {

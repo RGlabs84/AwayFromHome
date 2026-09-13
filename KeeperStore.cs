@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace AwayFromHome
 {
-    // THE KEEPER STONE'S SIX SLOTS.
+    // THE KEEPER STONE'S EIGHT SLOTS.
     //
     // The stone needed to become a container without becoming a chest, and the difference is entirely
     // about who answers when the player looks at it. Three separate traps had to be walked around, and
@@ -37,16 +37,16 @@ namespace AwayFromHome
     // prefab Holder, and for the same reason.
     //
     // WHAT LIVES WHERE. The child holds only the component. The DATA lives on the root's ZDO, because
-    // m_rootObjectOverride points Container at the root's ZNetView - so the six slots are saved with the
+    // m_rootObjectOverride points Container at the root's ZNetView - so the eight slots are saved with the
     // stone, travel with it, survive restarts, and are visible to the server exactly like afh_pieces and
     // afh_admin. Every client builds its own child locally and they all read the same ZDO. Pointing the
     // override at the root also means Container finds the root's WearNTear and Destructible, so knocking
     // the stone down still spills the food the way a player expects.
     public sealed class KeeperStore : MonoBehaviour
     {
-        // 3 x 2. The author asked for "6 slots, nothing crazy", and this is also Container's own default
-        // shape, so the inventory grid needs no special-casing anywhere in the vanilla UI.
-        public const int Width = 3;
+        // 4 x 2. Bumped from the original 3 x 2 (6 slots) - still a plain rectangular grid, so it needs
+        // no special-casing anywhere in the vanilla UI, same as the 3 x 2 default did.
+        public const int Width = 4;
         public const int Height = 2;
 
         private const string ChildName = "AFH_Store";
@@ -63,7 +63,7 @@ namespace AwayFromHome
         private Container _container;
         private ZNetView _nview;
 
-        /// <summary>The stone's six slots, or null before Start has run / on a stone with no ZDO.</summary>
+        /// <summary>The stone's eight slots, or null before Start has run / on a stone with no ZDO.</summary>
         public Container Container => _container;
 
         /// <summary>
@@ -192,7 +192,7 @@ namespace AwayFromHome
             }
         }
 
-        /// <summary>How many items are actually sitting in the six slots right now, live instance only.</summary>
+        /// <summary>How many items are actually sitting in the eight slots right now, live instance only.</summary>
         public int ItemCount()
         {
             try

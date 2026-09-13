@@ -78,7 +78,7 @@ namespace AwayFromHome
             try
             {
                 Scratch.Clear();
-                ZDOMan.instance.FindSectorObjects(ZoneSystem.GetZone(pos), ring, 0, Scratch);
+                ZoneCompat.FindSector(ZoneSystem.GetZone(pos), ring, 0, Scratch);
 
                 long myId = ZDOMan.GetSessionID();
                 long nowReal = DateTime.UtcNow.Ticks;

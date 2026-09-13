@@ -48,8 +48,64 @@ namespace AwayFromHome
         private static readonly AccessTools.FieldRef<TerrainComp, bool[]> ModifiedHeightRef =
             AccessTools.FieldRefAccess<TerrainComp, bool[]>("m_modifiedHeight");
 
+        private static readonly AccessTools.FieldRef<TerrainComp, ZNetView> NviewRef =
+            AccessTools.FieldRefAccess<TerrainComp, ZNetView>("m_nview");
+        private static readonly AccessTools.FieldRef<ZNetView, ZDO> ZdoRef =
+            AccessTools.FieldRefAccess<ZNetView, ZDO>("m_zdo");
+
         private static int _suppressed;
         private static float _lastReportAt = float.NegativeInfinity;
+
+        // Under vanilla Awake's duplicate reconciliation. Vanilla resolves "two compilers in one
+        // zone" by ZNetScene.Destroy()ing the one already registered - and that destroys its ZDO
+        // when this machine owns it. Correct for the case vanilla wrote it for (a client's
+        // placeholder superseded by the real one from the server); catastrophic when ZNetScene has
+        // instantiated ONE ZDO TWICE, because the "other" compiler is then a second GameObject
+        // around the SAME ZDO and destroying it destroys the zone's only terrain data. ZoneAnchor
+        // now prevents the double listing that caused that on 04 Sep; this makes a double
+        // instantiation from any source cost one stray GameObject instead.
+        //
+        // Same-ZDO case: detach the stale first instance (write m_zdo directly - ResetZDO() would
+        // also flip zdo.Created to false and ZNetScene would instantiate it a third time next
+        // frame) so vanilla's Destroy sees no ZDO and only destroys the GameObject.
+        // Different-ZDO case: vanilla's choice stands, but what is at stake is logged loudly.
+        [HarmonyPatch(typeof(TerrainComp), "Awake")]
+        [HarmonyPrefix]
+        [HarmonyPriority(Priority.First)]
+        public static void TerrainComp_Awake_Prefix(TerrainComp __instance)
+        {
+            try
+            {
+                if (__instance == null) return;
+                ZNetView view = __instance.GetComponent<ZNetView>();
+                ZDO zdo = view != null ? view.GetZDO() : null;
+                if (zdo == null) return;
+
+                TerrainComp existing = TerrainComp.FindTerrainCompiler(__instance.transform.position);
+                if (existing == null || existing == __instance) return;
+
+                ZNetView existingView = NviewRef(existing) ?? existing.GetComponent<ZNetView>();
+                ZDO existingZdo = existingView != null ? existingView.GetZDO() : null;
+
+                if (existingZdo == zdo)
+                {
+                    ZdoRef(existingView) = null;
+                    Plugin.Log.LogWarning(
+                        $"AwayFromHome: terrain compiler ZDO {zdo.m_uid} at {__instance.transform.position} was instantiated twice; detached the stale first instance so vanilla's clean-up destroys only a GameObject, not the zone's terrain data.");
+                    return;
+                }
+
+                bool existingHasData = existingZdo != null && existingZdo.GetByteArray(ZDOVars.s_TCData) != null;
+                bool incomingHasData = zdo.GetByteArray(ZDOVars.s_TCData) != null;
+                bool existingOwnedHere = existingZdo != null && existingZdo.IsOwner();
+                Plugin.Log.LogWarning(
+                    $"AwayFromHome: two different terrain compiler ZDOs in the zone at {__instance.transform.position}. Vanilla is about to remove the registered one: {(existingZdo != null ? existingZdo.m_uid.ToString() : "?")} (has terrain data: {existingHasData}, owned by this machine: {existingOwnedHere}{(existingOwnedHere ? " - ITS ZDO WILL BE DESTROYED" : " - ZDO survives")}) in favour of {zdo.m_uid} (has terrain data: {incomingHasData}).");
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogError($"AwayFromHome: the terrain compiler double-instantiation guard failed, letting vanilla run. Reason: {ex}");
+            }
+        }
 
         [HarmonyPatch(typeof(TerrainComp), "Load")]
         [HarmonyPrefix]

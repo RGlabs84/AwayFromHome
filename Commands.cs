@@ -138,11 +138,15 @@ namespace AwayFromHome
                 {
                     Say(args, $"   m_pieces count={table.m_pieces.Count}, contains our prefab: {(table.m_pieces.Contains(clone) ? "YES" : "NO")}");
                     Say(args, $"   m_categories: {string.Join(", ", table.m_categories.Select(c => c.ToString()).ToArray())}");
-                    Say(args, $"   m_availablePieces buckets={table.m_availablePieces.Count}");
-                    for (int i = 0; i < table.m_availablePieces.Count; i++)
+                    // Valheim 1.0: m_availablePieces is a flat HashSet<Piece>; the per-category buckets
+                    // moved to m_availablePiecesByCategory (private, reached through the publicizer).
+                    Say(args, $"   m_availablePieces count={table.m_availablePieces.Count}, contains our piece: {(table.m_availablePieces.Contains(p) ? "YES" : "NO")}");
+                    var buckets = table.m_availablePiecesByCategory;
+                    Say(args, $"   m_availablePiecesByCategory buckets={(buckets != null ? buckets.Count : 0)}");
+                    for (int i = 0; buckets != null && i < buckets.Count; i++)
                     {
-                        bool has = table.m_availablePieces[i].Any(x => x == p);
-                        Say(args, $"      [{i}] {(Piece.PieceCategory)i}: {table.m_availablePieces[i].Count} piece(s){(has ? "   <-- OURS IS HERE" : "")}");
+                        bool has = buckets[i] != null && buckets[i].Any(x => x == p);
+                        Say(args, $"      [{i}] {(Piece.PieceCategory)i}: {(buckets[i] != null ? buckets[i].Count : 0)} piece(s){(has ? "   <-- OURS IS HERE" : "")}");
                     }
                 }
 

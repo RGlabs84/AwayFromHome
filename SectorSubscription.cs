@@ -101,9 +101,12 @@ namespace AwayFromHome
                     return;
                 }
 
-                Vector2i subZone = ZoneSystem.GetZone(sub.Pos);
-                Vector2i peerZone = ZoneSystem.GetZone(peer.m_peer.GetRefPos());
-                int overlap = ZoneSystem.instance.m_activeArea + ZoneAnchor.Ring;
+                Vector2s subZone = ZoneSystem.GetZone(sub.Pos);
+                Vector2s peerZone = ZoneSystem.GetZone(peer.m_peer.GetRefPos());
+                // The peer's own sync sweep (vanilla CreateSyncList, just run) already covers a site this
+                // close to it. ActiveArea is the live near simulation distance (the removed m_activeArea):
+                // default 2 on 1.0 and player-raisable, so this back-off grows with the setting.
+                int overlap = ZoneCompat.ActiveArea + ZoneAnchor.Ring;
                 if (Mathf.Abs(subZone.x - peerZone.x) <= overlap &&
                     Mathf.Abs(subZone.y - peerZone.y) <= overlap)
                 {
@@ -117,7 +120,7 @@ namespace AwayFromHome
                     bool spawnedOne = false;
                     for (int x = subZone.x - ZoneAnchor.Ring; x <= subZone.x + ZoneAnchor.Ring; x++)
                     {
-                        Vector2i z = new Vector2i(x, y);
+                        Vector2s z = new Vector2s(x, y);
                         if (!ZoneSystem.instance.IsZoneGenerated(z) &&
                             ZoneSystem.instance.SpawnZone(z, ZoneSystem.SpawnMode.Ghost, out _))
                         {
@@ -129,7 +132,8 @@ namespace AwayFromHome
                 }
 
                 TempSectorZdos.Clear();
-                __instance.FindSectorObjects(subZone, ZoneAnchor.Ring, ZoneSystem.instance.m_activeDistantArea, TempSectorZdos);
+                // Square ring (classic) plus the live far band, the same shape vanilla's own per-peer sweep had pre-1.0.
+                ZoneCompat.FindSector(subZone, ZoneAnchor.Ring, ZoneCompat.ActiveDistantArea, TempSectorZdos);
                 foreach (ZDO zdo in TempSectorZdos)
                 {
                     if (peer.ShouldSend(zdo)) toSync.Add(zdo);

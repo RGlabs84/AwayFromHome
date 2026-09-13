@@ -17,7 +17,7 @@ namespace AwayFromHome
     //   * `count == lastCount` makes STABLE indistinguishable from STALLED. Nothing happening for 1.5s
     //     is the definition of settled.
     //   * IsAreaReady looks like the real check and is not. The decompile (ZNetScene.IsAreaReady) is:
-    //         FindSectorObjects(zone, 1, 0, tmp);
+    //         FindSectorObjects(zone, new SimulationDistance(1, 0), tmp);   // (1, 0, tmp) pre-1.0
     //         foreach (ZDO z in tmp) if (IsPrefabZDOValid(z) && !FindInstance(z)) return false;
     //         return true;
     //     It asks "is everything I know about built?", never "do I know about everything?". Over an
@@ -119,7 +119,7 @@ namespace AwayFromHome
 
             try
             {
-                Vector2i centre = ZoneSystem.GetZone(pos);
+                Vector2s centre = ZoneSystem.GetZone(pos);
 
                 // EVERY zone in the ring, not vanilla's centre-only test. ZoneAnchor.PokeZones builds at
                 // most ONE new zone per call and is called once per 0.25s poll, so a Ring 1 site needs
@@ -131,7 +131,7 @@ namespace AwayFromHome
                 {
                     for (int x = centre.x - ring; x <= centre.x + ring; x++)
                     {
-                        if (ZoneSystem.instance.IsZoneLoaded(new Vector2i(x, y))) continue;
+                        if (ZoneSystem.instance.IsZoneLoaded(new Vector2s(x, y))) continue;
                         zonesLoaded = false;
                         break;
                     }
@@ -140,7 +140,7 @@ namespace AwayFromHome
                 Scratch.Clear();
                 // Distant ring 0 on purpose: ZoneAnchor's CreateObjects prefix feeds this same ring in as
                 // NEAR objects, so near is the population that must be instantiated here.
-                ZDOMan.instance.FindSectorObjects(centre, ring, 0, Scratch);
+                ZoneCompat.FindSector(centre, ring, 0, Scratch);
 
                 int pieces = 0, unbuilt = 0;
                 foreach (ZDO zdo in Scratch)

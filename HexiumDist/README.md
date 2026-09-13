@@ -10,7 +10,7 @@
 
 **AwayFromHome** keeps a place working while nobody is standing in it. Raise a **Keeper Stone** in the middle of a pen, a smelting yard or a workshop. A rotating keeper visits it on your behalf — claims the ground, holds it long enough for real progress to land, and lets go again. Boars tame. Wolves breed. Kilns burn down their ore. You are somewhere else entirely, in the same world, doing as you please.
 
-The stone is not a signpost. It is the middle of the pen. It holds six slots of supplies, puts a real serving of food on the ground when the animals are hungry, shovels ore and coal back into your furnaces, and draws the outline your livestock are kept inside — which you set yourself, by looking at the stone and dragging a slider.
+The stone is not a signpost. It is the middle of the pen. It holds eight slots of supplies, puts a real serving of food on the ground when the animals are hungry, shovels ore and coal back into your furnaces, and draws the outline your livestock are kept inside — which you set yourself, by looking at the stone and dragging a slider.
 
 > ## ⚠️ READ THIS FIRST
 >
@@ -25,7 +25,7 @@ The stone is not a signpost. It is the middle of the pen. It holds six slots of 
 
 - [⚔️ Features](#features)
   - [🍄 The Keeper Stone](#the-keeper-stone)
-  - [📦 Six Slots, Like a Chest](#six-slots-like-a-chest)
+  - [📦 Eight Slots, Like a Chest](#eight-slots-like-a-chest)
   - [🥕 It Feeds Your Animals](#it-feeds-your-animals)
   - [🔥 It Reloads Your Furnaces](#it-reloads-your-furnaces)
   - [⏳ The Time an Empty Server Stole](#the-time-an-empty-server-stole)
@@ -35,6 +35,7 @@ The stone is not a signpost. It is the middle of the pen. It holds six slots of 
   - [🌐 Server-Authoritative](#server-authoritative)
   - [👑 The Admin Panel](#the-admin-panel)
   - [🧭 Who Does the Tending](#who-does-the-tending)
+  - [🧙 Traders Stay On Their Feet](#traders-stay-on-their-feet)
 - [🍗 Instructions](#instructions)
 - [⚙️ Configuration](#configuration)
   - [Server-Synced (Admin Controlled)](#server-synced-admin-controlled)
@@ -60,7 +61,7 @@ Put it **in the middle of the pen**, not off at the gate. Everything the stone d
 
 Look at a stone and it reports where it stands, whether the keeper is there right now, who raised it, how many items are in its slots, the shape and size of its leash, and how many production pieces it is keeping stocked.
 
-- **`E`** — open the stone's six slots, exactly like a chest.
+- **`E`** — open the stone's eight slots, exactly like a chest.
 - **`Shift+E`** — set this stone's leash, with the outline drawn live on the ground while you drag.
 
 **That is the whole interface.** There is no menu for a regular player and there does not need to be one. (Admins get a panel on **F7**; see below.)
@@ -71,11 +72,11 @@ Look at a stone and it reports where it stands, whether the keeper is there righ
 ![A Keeper Stone standing in the middle of a boar pen, leash ring drawn on the grass](shot-keeperstone.png)
 -->
 
-### 📦 Six Slots, Like a Chest
+### 📦 Eight Slots, Like a Chest
 
-Press **`E`** and the stone opens as an ordinary container: **six slots**, filled and emptied like any chest you have ever used. Food in one half, ore and coal in the other, and one stone runs a whole yard.
+Press **`E`** and the stone opens as an ordinary container: **eight slots**, filled and emptied like any chest you have ever used. Food in one half, ore and coal in the other, and one stone runs a whole yard.
 
-- The contents are stored **on the stone itself**, so they save with it, survive a server restart, and are the same six slots for everyone who opens it.
+- The contents are stored **on the stone itself**, so they save with it, survive a server restart, and are the same eight slots for everyone who opens it.
 - **Knock the stone down and its contents spill on the ground**, exactly as a chest does.
 - **An empty stone is a normal resting state.** It will never delete itself for being empty.
 - **The slots open for anyone who can walk up to the stone**, like an unlocked chest. Only the leash is restricted to the stone's owner and to admins.
@@ -105,7 +106,7 @@ Turn the whole thing off with **`AutoFeed`** if you would rather feed by hand or
 
 A furnace the keeper hands time back to burns through its load while nobody is there — and then stops, because nobody is there to reload it. A full hopper is about seventeen minutes of a rotation that can run for days.
 
-So the same six slots restock **smelters, charcoal kilns, blast furnaces, windmills, spinning wheels and eitr refineries** standing near the stone. Ore into the hopper. Coal onto the fire. Nothing else changes.
+So the same eight slots restock **smelters, charcoal kilns, blast furnaces, windmills, spinning wheels and eitr refineries** standing near the stone. Ore into the hopper. Coal onto the fire. Nothing else changes.
 
 - **It walks the same path your own hand walks.** The stone asks the furnace whether it accepts the item, *then* takes it out of the slots, *then* calls the game's own add-ore and add-fuel. Nothing is created, nothing skips a check, and a furnace that would refuse an item from you refuses it from the stone.
 - **It will not spend the pen's dinner on a furnace.** Barley is a lox's food and a windmill's input; flax is the same story with a spinning wheel. Anything a tameable creature near the stone eats is reserved for it, so one stone can hold food and fuel side by side. (Turning `AutoFeed` off lifts the reservation — a stone that does not feed animals is a pure supply depot.)
@@ -115,6 +116,20 @@ So the same six slots restock **smelters, charcoal kilns, blast furnaces, windmi
 **Not covered, and stated plainly:** fermenters and fireplaces. A fermenter is single-shot and measured in in-game *days*; a fireplace going out is a lighting decision rather than a production one. Collecting the **output** is not built either — vanilla already spits finished bars onto the ground by itself, and hoovering them back up would be inventing a behaviour rather than continuing one.
 
 Turn it off with **`RestockProduction`**, or set the reach to 0.
+
+### 🪨 One Furnace for Every Ore
+
+Vanilla splits ore between two pieces: the smelter takes copper, tin, iron and silver, and the blast furnace takes only black metal and flametal. Long after you have earned the furnace, you are still keeping a smelter standing beside it for the early ores.
+
+Here that costs more than floor space. A Keeper Stone tends a fixed ring, and **every piece inside it is more to load, claim and settle on every single visit** — so a redundant smelter is paid for on every lap of the rotation, forever.
+
+So the blast furnace now accepts everything the smelter does, on top of what it already took.
+
+- **The list is read off the smelter itself**, never written down here. An ore added by a game update — or by another mod that teaches the smelter something new — comes across on its own.
+- **Nothing else about the furnace changes.** Not its speed, not its fuel, not its capacity. It is already the better machine; that is vanilla's balance and this does not touch it.
+- **It takes effect on world load.** The ore list is copied onto the piece once, so furnaces already standing in a loaded zone keep the list they were built with until the zone comes back.
+
+Turn it off with **`BlastFurnaceAcceptsAllOres`** — but **empty your furnaces first**. Vanilla cannot name an ore it has no recipe for, so anything left queued in a furnace is discarded rather than dropped at your feet.
 
 ### ⏳ The Time an Empty Server Stole
 
@@ -186,7 +201,15 @@ A headless dedicated server has no menu to open, so there are console equivalent
 
 Clients do not run a rotation of their own — two keepers reaching for the same objects means neither gets a steady hold on them. The client stands down and says so once in the log.
 
+**It waits for ground before it builds on it.** A site's zones come up a few per second, not all at once. The keeper offers the game only the zones that are genuinely ready, one at a time, and never reaches into the band of outer zones it does not build — because asking the game to place a fence in a zone that has no terrain yet trips a real vanilla bug, where a half-initialised terrain compiler is then tripped over every frame forever. This mod has always carried a guard that silences that; as of 1.0.3 it is no longer the main thing setting it off. Nothing is lost by waiting: an object in an unbuilt zone was never standing there to begin with.
+
 **One site is held at a time**, which is why `MaxSitesPerPlayer` exists. Every extra stone lengthens the rotation *for everyone on the server*, and a lap slower than about 55 minutes starts costing furnaces production between visits. That is the real economy of this mod, and it is a shared one.
+
+### 🧙 Traders Stay On Their Feet
+
+Haldor, Hildir and the Bog Witch each get exactly one real chance in their life to find the ground — whichever moment the game happens to place them, against whatever terrain has actually finished loading at the time. Miss that moment and she is set into the raw earth under her own hut, permanently, for every player who ever visits her. This is a vanilla bug, not one this mod introduces — but a mod that loads world away from a player, the way a rotating keeper has to, makes the timing far easier to get wrong, and it was happening on kept sites near a trader's camp.
+
+Fixed three ways, quietly, in the background: the ground she's measured against is finished before she's asked to stand on it, she keeps her place in line if it isn't ready yet rather than losing her only chance, and a short watch after she loads catches the one case neither of those can see — including a trader who is *already* buried on a world you're currently playing. Turn it off with `RepairSunkenTraders` if you'd rather handle it yourself.
 
 ---
 
@@ -197,7 +220,7 @@ Clients do not run a rotation of their own — two keepers reaching for the same
 1. **Install it on your client and on the dedicated server**, and keep them on the same version. See the warning at the top of this page — a client-only install destroys stones permanently.
 2. **Gather 10 Mushrooms, 10 Yellow Mushrooms and 5 Surtling Cores.**
 3. **Raise a Keeper Stone** with the hammer (**Misc** tab) **in the middle** of the pen, smelting yard or workshop you want kept running. No crafting station needed.
-4. **Press `E` and stock it.** Food your animals eat — carrots for boars, raw meat for wolves, whatever that pen wants. Ore and coal for a smelting yard. Six slots, and one stone can hold both: food a nearby animal eats is never fed to a furnace.
+4. **Press `E` and stock it.** Food your animals eat — carrots for boars, raw meat for wolves, whatever that pen wants. Ore and coal for a smelting yard. Eight slots, and one stone can hold both: food a nearby animal eats is never fed to a furnace.
 5. **Press `Shift+E` and set the leash.** Pick circle, square or rectangle, drag until the outline on the ground comfortably contains your pen, and rotate a box to line it up with your fence. Bigger than the fence, smaller than the field you would have to search.
 6. **Walk away and keep playing.** The keeper picks the site up on its next rotation pass, on its own schedule.
 7. **Check on it** by looking at the stone — it reports whether the keeper is there, what is in its slots, its leash and how many furnaces it is supplying — or run `afh_status`.
@@ -215,8 +238,10 @@ Settings live in `wubarrk.AwayFromHome.cfg`.
 | :--- | :--- |
 | `LockConfiguration` | **Default on.** Locks every setting below to the server's value for non-admins — the whole point of making this mod server-authoritative. Turn off only for local testing. |
 | `Enabled` | **Default on.** Master switch. Off makes the mod completely inert — no site is ever touched. |
+| `RepairSunkenTraders` | **Default on.** Watches Haldor, Hildir and the Bog Witch for 30 seconds after they load and puts them back on the ground if they end up buried under their own hut — see [Traders Stay On Their Feet](#traders-stay-on-their-feet). Fixes a trader already sunk on a world you're already playing, not just new ones. Only ever corrects a trader standing *below* the ground; one legitimately standing on a platform or player-built floor is never touched. |
+| `BlastFurnaceAcceptsAllOres` | **Default on.** Lets a blast furnace smelt every ore the ordinary smelter takes — copper, tin, iron, silver — on top of its own black metal and flametal, so a keeper site does not have to stand both pieces just to cover the early ores. The list is read off the smelter itself rather than written down, so an ore added by a game update or by another mod comes across on its own. Takes effect on **world load**: the ore list is copied onto the prefab once, and pieces already standing in a loaded zone keep the list they were built with. Empty your furnaces before turning this back off — vanilla cannot name an ore it has no recipe for, so anything left queued is discarded rather than dropped. |
 | `AutoFeed` | **Default on.** Whether a stocked Keeper Stone puts food out for the animals around it. Valheim only advances taming and breeding while an animal is fed, so on an unattended site this is not a convenience on top of the keeper — it is the thing that lets taming actually finish. The stone places **one** real serving on the ground and replaces it once eaten, because the game's animals can only ever find food as a physical item in the world. Nothing is spent unless a kept animal inside the leash is genuinely hungry, and nothing is put out while a site is still loading. Turn off to leave feeding to you or to another mod. |
-| `RestockProduction` | **Default on.** Whether a stocked stone reloads the smelters, kilns, blast furnaces, windmills, spinning wheels and eitr refineries around it from its own six slots. The stone walks the same path a player's hand walks — the same allowed-item check, then the game's own add-ore and add-fuel — so nothing is created and nothing skips a validation. While `AutoFeed` is on, food that animals near the stone eat is never spent this way, so a lox pen beside a windmill does not get its barley ground into flour. |
+| `RestockProduction` | **Default on.** Whether a stocked stone reloads the smelters, kilns, blast furnaces, windmills, spinning wheels and eitr refineries around it from its own eight slots. The stone walks the same path a player's hand walks — the same allowed-item check, then the game's own add-ore and add-fuel — so nothing is created and nothing skips a validation. While `AutoFeed` is on, food that animals near the stone eat is never spent this way, so a lox pen beside a windmill does not get its barley ground into flour. |
 | `ProductionReachMeters` | `0`–`48`, default `24`. How far from a stone its slots will reload production pieces. `0` switches restocking off by radius alone. Deliberately not tied to the leash: the leash is a pen for animals, this is an arm's reach for a workshop. Capped below one zone (64 m), because the scan for producers only looks at the stone's own zone and its eight neighbours. |
 | `LivestockLeashMeters` | `0`–`200`, default `12`. The leash a **new** Keeper Stone starts with, as a circle of this radius. Its owner can change the shape and size at the stone. `0` means new stones start unleashed. Whatever the shape, it is centred on the stone, which is why the stone belongs in the middle of the pen: an off-centre stone puts the far corner of your pen outside the leash, and its occupants get walked back from it forever. |
 | `MaxLeashMeters` | `0`–`200`, default `40`. The largest leash any player may set, measured as distance **from the stone**. This is the dial that binds, and it is deliberately separate from `LivestockLeashMeters` — folding the two together would make the starting value the ceiling as well, so anyone whose pen was larger than the default could not fit a leash around it. Applied on read as well as on write, so lowering it reins in every standing stone at once. Because it bounds each half of a box, a `40` here allows a pen 80 m across whose *corner* sits about 57 m out. |
@@ -259,7 +284,7 @@ This mod changes **who is simulating** an object, never **what the object does**
 >
 > The Keeper Stone is a **real container**, not an imitation of one, so [AzuAutoStore](https://thunderstore.io/c/valheim/p/Azumatt/AzuAutoStore/) picks it up with no compatibility code on either side and nothing to set up.
 >
-> The loop that produces is a good one: walk past your stone and your ore, coal and animal feed go straight into it; the stone then feeds the pen and reloads the furnaces while you are gone. AzuAutoStore's own default of *Must Have Existing Item To Pull* means a stone only ever tops up what you have already chosen to keep in it — exactly the behaviour you want from six slots.
+> The loop that produces is a good one: walk past your stone and your ore, coal and animal feed go straight into it; the stone then feeds the pen and reloads the furnaces while you are gone. AzuAutoStore's own default of *Must Have Existing Item To Pull* means a stone only ever tops up what you have already chosen to keep in it — exactly the behaviour you want from eight slots.
 >
 > To give the stone its own pull radius or an item filter, add it to `Azumatt.AzuAutoStore.yml` under its prefab name:
 >
@@ -295,11 +320,6 @@ The one exception, stated because it is a genuine touch on somebody else's objec
 <br>
 <small>
 
-**License to Modify:**
-User may alter, translate, or create derivative works based on the original material, provided two conditions are met: 1) A request to alter the work is made and approved by the original author (waived in the case of simple translations), and 2) Full attribution is given to the original author along with a link to the original work (if still available). All changes should be clearly marked or noted as modified from the original source.
-
-Modification or reuse of the work does not grant the user any right to imply official endorsement or sponsorship by the original creator.
-
-The permission granted herein is non-exclusive, and the original creator retains all rights, title, and interest in the original work.
+**License:** MIT — use, modify, and redistribute freely, including commercially; just keep the copyright notice. See `LICENSE.md` for the full text.
 
 </small>

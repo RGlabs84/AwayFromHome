@@ -57,7 +57,9 @@
 //
 using System.IO;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEngine;
 
 public static class KeeperStoneBundleBuilder
@@ -87,6 +89,114 @@ public static class KeeperStoneBundleBuilder
     // Kept rather than deleted so it is one number to bring back, and so the reasoning survives.
     static readonly Color TintTarget = new Color(0.55f, 0.75f, 0.95f, 1f);
     const float TintStrength = 0f;
+
+    // ---- TONE RANGE: OFF (identity) since 1.0.6, and the reasoning below is kept as a caution ----
+    //
+    // Both the 1.0.4 lift and the 1.0.5 remap were treating a symptom. The "black and white crap" was
+    // never the texture's tone: it was the donor material's TEXTURE TILING sliding this fragmented atlas
+    // across the mesh, so every surface showed random hard-edged islands of cap-blue, gill-cream and
+    // bark-black (see NeutraliseDonorSurface in KeeperStone.cs). Under correct UVs the authored texture is
+    // what the approved Meshy render shows, so it now ships UNMODIFIED - "the texture the way it is",
+    // which was the original instruction. (0, 1, 1) makes RemapTone an exact identity. The knobs stay so
+    // the tone report still prints and so nobody re-derives them if a real tone complaint ever arrives.
+    //
+    // THE PROBLEM IS CONTRAST, NOT BRIGHTNESS, AND THAT TOOK TWO GOES TO SEE. The generated base colour
+    // is a high-contrast patchwork: near-black regions and pale cream regions sitting directly against the
+    // blue caps. In shade it read as a black lump; ShadowLiftGamma below raised the dark end and fixed
+    // that - and in daylight the same texture then read as a WHITE lump, because lifting a bimodal
+    // histogram brightens the pale half too and drives the cream to blown-out white. Same patchwork, same
+    // complaint, opposite end. A gamma curve can only ever raise or lower; it cannot pull two extremes
+    // toward each other, so it was the wrong instrument.
+    //
+    // A LEVELS REMAP CAN. Luminance is rescaled into [OutputBlack, OutputWhite] instead of [0, 1], so
+    // NOTHING in the shipped texture is ever pure black or pure white again - which is literally what was
+    // asked for. The black patches become dark stone, the cream becomes sand, and the blue caps keep their
+    // colour because (as with the lift) the curve is applied to LUMINANCE and the RGB triple is scaled by
+    // the resulting ratio. Hue and saturation are untouched: a per-channel version of this would
+    // desaturate the caps toward grey, which is the failure this whole line of work keeps circling.
+    //
+    // Three numbers, in the order worth turning them:
+    //   OutputBlack - raise it if the dark patches still read as holes. Lower it if the stone looks flat.
+    //   OutputWhite - LOWER it if the pale patches still blow out in sunlight. This is the one that
+    //                 answers "white crap" specifically.
+    //   ToneGamma   - shapes the midtones between them; >1 favours the lighter half.
+    //
+    // Measured on this asset: source mean luminance 0.288 with 54.7% of texels below 20%. After the
+    // remap the histogram is bounded to roughly [0.16, 0.70], so the bimodal extremes are gone while the
+    // blue is unchanged.
+    const float OutputBlack = 0.00f;
+    const float OutputWhite = 1.00f;
+    const float ToneGamma   = 1.00f;
+
+    // Legacy shadow lift, superseded by the levels remap above and left at 1.0 (off). Kept rather than
+    // deleted because the reasoning is worth having beside its replacement: it was correct about the
+    // texture being too dark and wrong that darkness alone was the complaint.
+    //
+    // THIS IS NOT ANOTHER TINT, and the distinction matters because a tint is exactly what was tried and
+    // rejected here before. TintTowards pushed the whole texture toward a chosen HUE and made the stone
+    // read as "a screwed up blue/grey mushroom thing". This changes no hue and no saturation at all - it
+    // raises BRIGHTNESS only, and it raises the dark end far more than the light end.
+    //
+    // WHY IT IS NEEDED, measured rather than felt. The generated base colour is genuinely, overwhelmingly
+    // dark: mean luminance 28.8%, and 54.7% of all texels sit below 20% luminance. More than half the
+    // texture is near-black, with large pure-black regions directly against pale cream. That reads well in
+    // Meshy's studio-lit preview on a white background, which is where it was approved - and in Valheim,
+    // where the stone stands in forest shade and half the day is night, it collapses into a black blob
+    // with harsh pale flecks. Every other explanation for that was chased first and ruled out with
+    // evidence: the shipped albedo matches the source within 1/255, the donor tint and Valheim's value
+    // noise are both neutralised at runtime, the normal map is near-flat (sd ~7/255) and cannot be
+    // producing facets, and the atlas is fully dilated so there is no UV-gap bleed into the mips.
+    // The pipeline is faithful. The asset is simply too dark for the game it is going into.
+    //
+    // APPLIED TO LUMINANCE, NOT PER CHANNEL. A per-channel gamma raises a dark channel proportionally
+    // more than a bright one, which desaturates - the blue caps would drift toward grey, and washing the
+    // colour out of this asset is the failure mode we are trying to escape, not repeat. So luminance is
+    // curved and the RGB triple is scaled to match, which leaves hue and saturation exactly as authored.
+    //
+    // 1.45 lifts the mean from ~29% to ~40% and the near-black half up off the floor, while a texel that
+    // is already bright barely moves (0.9 -> 0.93). Chosen as the smallest value that makes the stone
+    // read in shade; raise toward 1.7 if it is still muddy, drop toward 1.2 if the blacks go milky.
+    const float ShadowLiftGamma = 1.0f;
+
+    // Rescales luminance into [OutputBlack, OutputWhite] and scales RGB by the ratio, so hue and
+    // saturation come through exactly as authored while both tonal extremes are pulled in.
+    //
+    // The near-black case is handled explicitly rather than by the ratio: a texel at luminance ~0 has no
+    // ratio to scale (0/0), and it is precisely the texel that most needs raising. Those are set to a
+    // neutral grey at OutputBlack, which is correct - a pure black texel carries no hue to preserve.
+    static Color RemapTone(Color c)
+    {
+        float lum = c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
+        float shaped = Mathf.Pow(Mathf.Clamp01(lum), 1f / ToneGamma);
+        float target = OutputBlack + shaped * (OutputWhite - OutputBlack);
+
+        if (lum <= 0.003f) return new Color(target, target, target, c.a);
+
+        float scale = target / lum;
+        return new Color(
+            Mathf.Clamp01(c.r * scale),
+            Mathf.Clamp01(c.g * scale),
+            Mathf.Clamp01(c.b * scale),
+            c.a);
+    }
+
+    // Brightness only: curve the luminance, then scale RGB by the ratio so hue and saturation survive
+    // untouched. Clamped because a saturated channel can exceed 1 when its luminance is scaled up.
+    static Color LiftShadows(Color c)
+    {
+        if (ShadowLiftGamma <= 1.0001f) return c;
+
+        float lum = c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
+        if (lum <= 0.0001f) return c;                       // true black has no hue to preserve
+
+        float lifted = Mathf.Pow(lum, 1f / ShadowLiftGamma);
+        float scale = lifted / lum;
+        return new Color(
+            Mathf.Clamp01(c.r * scale),
+            Mathf.Clamp01(c.g * scale),
+            Mathf.Clamp01(c.b * scale),
+            c.a);
+    }
 
     [MenuItem("AwayFromHome/Build Keeper Stone Bundle")]
     public static void BuildKit()
@@ -283,11 +393,42 @@ public static class KeeperStoneBundleBuilder
         string projectRoot = Directory.GetParent(Application.dataPath).FullName;
         string outDir = Path.Combine(projectRoot, OutFolderRel);
         Directory.CreateDirectory(outDir);
-        BuildPipeline.BuildAssetBundles(outDir, BuildAssetBundleOptions.None, BuildTarget.StandaloneWindows64);
+
+        // ENABLE_UNITY_COLLECTIONS_CHECKS must be on for the Standalone target during this call.
+        // com.unity.collections' NativeList.AsReadOnly()/AsParallelReader() branch on that symbol and
+        // call a 2-arg NativeArray<T>.ReadOnly constructor in the checks-OFF branch - the branch a
+        // Release Standalone build takes by default - which does not exist in this Editor's reference
+        // assemblies, so the compile fails with CS7036 ("missing 'safety' parameter") before
+        // BuildAssetBundles ever runs. Genuine upstream package/Editor skew, not this project's code.
+        // See libs-Tools/JOTUNN-AND-HEADLESS-AUTOMATION-FACTS.md §8.
+        NamedBuildTarget nbt = NamedBuildTarget.Standalone;
+        string prevDefines = PlayerSettings.GetScriptingDefineSymbols(nbt);
+        bool hadDefine = prevDefines.Split(';').Contains("ENABLE_UNITY_COLLECTIONS_CHECKS");
+        if (!hadDefine)
+            PlayerSettings.SetScriptingDefineSymbols(nbt, string.IsNullOrEmpty(prevDefines)
+                ? "ENABLE_UNITY_COLLECTIONS_CHECKS" : prevDefines + ";ENABLE_UNITY_COLLECTIONS_CHECKS");
+
+        AssetBundleManifest manifest;
+        try
+        {
+            manifest = BuildPipeline.BuildAssetBundles(outDir, BuildAssetBundleOptions.None, BuildTarget.StandaloneWindows64);
+        }
+        finally
+        {
+            if (!hadDefine) PlayerSettings.SetScriptingDefineSymbols(nbt, prevDefines);
+        }
         AssetDatabase.Refresh();
 
         string bundleFile = Path.Combine(outDir, BundleName);
-        long kb = File.Exists(bundleFile) ? new FileInfo(bundleFile).Length / 1024 : 0;
+        // Checked explicitly rather than trusted: a null manifest or a missing/empty output file means
+        // the compile or the pack step failed, and reporting a "DONE" line over that is exactly what
+        // let a stale leftover bundle read as a fresh success earlier in this project's history.
+        if (manifest == null || !File.Exists(bundleFile) || new FileInfo(bundleFile).Length == 0)
+        {
+            Fail($"BuildAssetBundles did not produce a usable bundle at {bundleFile} (manifest null: {manifest == null}). See the compiler/build errors above in this log.");
+            return;
+        }
+        long kb = new FileInfo(bundleFile).Length / 1024;
 
         // What is ACTUALLY in the shipped bundle, by name. The runtime loads these by name and silently
         // warns when one is missing, so listing them here is what makes "I added the normal map" a
@@ -380,14 +521,40 @@ public static class KeeperStoneBundleBuilder
         tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
 
         Color[] px = tex.GetPixels();
-        for (int i = 0; i < px.Length; i++) px[i] = TintTowards(px[i]);
+        // Tint first (currently a no-op at TintStrength 0), then lift. Order matters only if both are
+        // ever on at once: lifting a tinted texture is a brightness change to the tinted result, which
+        // is what you would want, whereas tinting a lifted one would re-darken toward the tint target.
+        for (int i = 0; i < px.Length; i++) px[i] = RemapTone(LiftShadows(TintTowards(px[i])));
         tex.SetPixels(px);
         tex.Apply(true, false);
+
+        // Reported because "did the tone work actually run" is otherwise only answerable by shipping it
+        // and looking, which is how this asset burned two rounds already. The extremes matter more than
+        // the mean here: the complaint was never average brightness, it was that the texture contained
+        // pure black and pure white at all, so those are what get printed.
+        double sum = 0;
+        float lo = 1f, hi = 0f;
+        int veryDark = 0, veryBright = 0;
+        for (int i = 0; i < px.Length; i++)
+        {
+            float l = px[i].r * 0.299f + px[i].g * 0.587f + px[i].b * 0.114f;
+            sum += l; lo = Mathf.Min(lo, l); hi = Mathf.Max(hi, l);
+            if (l < 0.20f) veryDark++;
+            if (l > 0.80f) veryBright++;
+        }
+        Debug.Log($"[AwayFromHome] albedo tone: mean={sum / px.Length:F3} range=[{lo:F3}..{hi:F3}] " +
+                  $"below20%={100f * veryDark / px.Length:F1}% above80%={100f * veryBright / px.Length:F1}% " +
+                  $"(source was mean 0.288, 54.7% below 20%)");
 
         RenderTexture.active = prev;
         RenderTexture.ReleaseTemporary(rt);
 
-        EditorUtility.CompressTexture(tex, TextureFormat.DXT1Crunched, TextureCompressionQuality.Normal);
+        // DXT1 at Best, NOT DXT1Crunched at Normal. Crunch is a second lossy pass stacked on top of DXT1,
+        // traded for download size - and this texture does not travel on its own, it is embedded in the
+        // DLL and read from disk. So the trade bought nothing and cost the fine detail (bark grain, cap
+        // speckles, rune cuts) that is the whole reason the asset was generated at 4K. The blockiness it
+        // introduced is the difference between the stone in a GLB viewer and the stone in world.
+        EditorUtility.CompressTexture(tex, TextureFormat.DXT1, TextureCompressionQuality.Best);
         tex.Apply(false, false);
         return tex;
     }

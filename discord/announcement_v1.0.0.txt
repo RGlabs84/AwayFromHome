@@ -1,0 +1,15 @@
+@everyone 🪨 **NEW MOD RELEASE: AWAY FROM HOME — GO WHERE YOU LIKE. THE KEEPER STAYS.** 🪨
+
+Ever sailed home from a long Mistlands haul to find your smelters cold, your boars starving, and three days of production that simply... never happened? Valheim only runs the places you're standing in. **Away From Home fixes that.**
+
+Plant a **Keeper Stone** at any base, ranch, or outpost and the keeper rotates through every marked site in turn — loading it, tending it, and keeping it genuinely alive while you're a world away.
+
+🔥 **WHAT TO EXPECT:**
+- **Keeper Stones:** No menus, no lists. Build the stone, look at it, and the site is marked.
+- **A 6-Slot Store:** The stone feeds your animals AND reloads your furnaces from its own stock. Ranches keep breeding, smelters keep smelting, outposts keep ticking over.
+- **Shape the Leash:** Set the pen your livestock may roam — circle, square, or rectangle, drawn live on the ground as you drag it.
+- **Dedicated Server Fix:** Repairs the empty-server clock freeze that otherwise stops ALL production dead the moment the last player logs off.
+
+Your empire no longer sleeps when you do.
+🔗 **Download on Hexium:** https://valheim.hexium.gg/mods/Wubarrk/AwayFromHome
+⚠️ Server install required.

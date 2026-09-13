@@ -24,13 +24,45 @@ namespace AwayFromHome
             // however small it is, and the reason is severe: ZNetScene.CreateObjectsSorted DESTROYS any
             // object whose prefab hash it cannot resolve. A client whose Keeper Stone does not match the
             // server's is not a cosmetic mismatch, it is a route to permanently deleting placed stones.
-            CurrentVersion = "1.0.0",
-            MinimumRequiredVersion = "1.0.0"
+            // RAISED TO 1.0.2 FOR THE BLAST FURNACE ORES, and this is the rule above being applied rather
+            // than an exception to it. The new model does NOT earn a bump on its own - the prefab hash is
+            // taken from the name "AFH_KeeperStone", which has not changed, so an older client resolves the
+            // stone perfectly and merely renders the previous texture. The ore list does earn one, because
+            // a mismatch DESTROYS ITEMS: Smelter.OnAddOre removes the ore from the player's inventory
+            // BEFORE sending RPC_AddOre, and RPC_AddOre silently discards anything the OWNER's conversion
+            // list does not name. So a 1.0.2 client putting copper into a blast furnace owned by a 1.0.1
+            // server watches the copper leave its inventory and arrive nowhere. VersionCheck compares in
+            // both directions (CurrentVersion >= their minimum AND their current >= our minimum), so
+            // raising this closes both halves of that.
+            // 1.0.3 MOVES CurrentVersion ONLY, and the minimum deliberately STAYS at 1.0.2. The whole of
+            // 1.0.3 is the ZoneAnchor fix, which runs on the SERVER and nowhere else - KeeperManager
+            // stands every client down, so a client's copy of that patch never executes. That is exactly
+            // the "purely server-side" case the rule above says does not earn a bump, however large it
+            // is. The 1.0.2 floor still stands on its own account, for the blast furnace ore list.
+            // 1.0.4 likewise moves CurrentVersion only. It is a shadow lift baked into the shipped albedo
+            // - a texture inside the bundle, nothing else. The prefab hash is still the hash of the name
+            // "AFH_KeeperStone", so an old client resolves the stone perfectly and simply renders the
+            // darker texture it already has. Cosmetic mismatches are not worth locking anyone out over.
+            // 1.0.5 is the same story again: 1.0.4's lift fixed the dark end and made the pale end blow
+            // out, so the albedo is now tone-remapped instead of merely lifted. Still one texture in our
+            // own bundle, still no prefab change, still no floor bump.
+            // 1.0.6 moves CurrentVersion only, and it is the end of the texture story: the donor
+            // material's texture tiling was sliding the atlas across the mesh (KeeperStone.cs,
+            // NeutraliseDonorSurface), so the tone work in 1.0.4/1.0.5 is switched back to identity and the
+            // asset ships exactly as authored. Client-side rendering, same prefab, no protocol change.
+            // 1.0.10 moves CurrentVersion only: the stone now sets Piece.m_usage = Crafting so 1.0's
+            // hammer menu lists it under a tab. A Piece field read locally by the build-menu UI, not
+            // part of the prefab hash and never synced - an old client just keeps sorting it wherever
+            // the donor's tags put it.
+            CurrentVersion = "1.0.10",
+            MinimumRequiredVersion = "1.0.2"
         };
 
         public static ConfigEntry<bool> lockConfiguration;
 
         public static ConfigEntry<bool> enabled;
+        public static ConfigEntry<bool> repairSunkenTraders;
+        public static ConfigEntry<bool> blastFurnaceAcceptsAllOres;
         public static ConfigEntry<int> ring;
         public static ConfigEntry<float> scanIntervalSeconds;
         public static ConfigEntry<float> dwellSeconds;
@@ -65,19 +97,31 @@ namespace AwayFromHome
                 "Master switch. If false, no sites are kept alive - the mod is completely inert.");
             configSync.AddConfigEntry(enabled);
 
+            repairSunkenTraders = config.Bind("1 - General", "RepairSunkenTraders", true,
+                "Watches Haldor, Hildir and the Bog Witch for 30s after they load and puts them back on the ground if they end up buried under their own hut - a vanilla race between SnapToGround and streaming terrain that remote zone loading (this mod's whole mechanism) makes far more likely to hit. Fixes traders already sunk on an existing world too, not just new ones. Only ever corrects DOWN-to-UP, so a trader legitimately standing on a platform or player-built floor is never touched.");
+            configSync.AddConfigEntry(repairSunkenTraders);
+
+            blastFurnaceAcceptsAllOres = config.Bind("1 - General", "BlastFurnaceAcceptsAllOres", true,
+                "Lets the blast furnace smelt every ore the ordinary smelter takes - copper, tin, iron, silver - on top of its own black metal and flametal, so a keeper site does not have to hold both pieces just to cover the early ores. Copied from the live smelter prefab, so ores added by a game update or by another mod come across too. Read as a switch that takes effect on WORLD LOAD: the ore list is copied onto the prefab once, and pieces already standing in a loaded zone keep the list they were built with. CAUTION when turning this back off or removing the mod - a blast furnace left with, say, copper still queued will quietly discard it, because vanilla has no conversion for it and drops nothing it cannot name.");
+            configSync.AddConfigEntry(blastFurnaceAcceptsAllOres);
+
             ring = config.Bind("1 - General", "Ring", 1,
                 new ConfigDescription(
                     "How many zones out from a site's centre get loaded and claimed, per axis. 1 = 3x3 zones (192m across), which covers any sane pen or workshop. 2 = 5x5 (320m). Clamped - a wider ring is a guaranteed hitch on any hardware.",
                     new AcceptableValueRange<int>(1, 2)));
             configSync.AddConfigEntry(ring);
 
-            scanIntervalSeconds = config.Bind("1 - General", "StoneScanIntervalSeconds", 60f,
+            scanIntervalSeconds = config.Bind("1 - General", "StoneScanIntervalSeconds", 300f,
                 new ConfigDescription(
                     "How often the server re-scans the world for standing Keeper Stones. Placing or destroying one triggers an immediate re-scan anyway, so this only catches changes nothing told the server about - a stone destroyed by a raid, or a world edited offline. The scan walks the whole ZDO index, so on a very large world do not set it aggressively low.",
                     new AcceptableValueRange<float>(10f, 600f)));
             configSync.AddConfigEntry(scanIntervalSeconds);
 
-            // 180, up from 25 originally and 90 briefly. Dwell is the ONLY dial that buys real throughput:
+            // 270 as of 1.0.8 (server-friendly defaults after the Wonderland OOM investigation: the lap was
+            // lengthened 600 -> 900 to cut load/unload churn by a third, and the dwell stretched 180 -> 270 in
+            // the same ratio so a site still gets the same 30% of wall-clock time - churn is set by the cycle,
+            // loaded time by the dwell, and only the former hurts the server). Before that 180, up from 25
+            // originally and 90 briefly. Dwell is the ONLY dial that buys real throughput:
             // a site can never receive more than 1/N of wall-clock time (one site is held at a time), and
             // a longer dwell walks right up to that ceiling while a shorter cycle cannot move it at all.
             // At 25s with four sites a boar needed the better part of a day to tame; at 180s it is hours.
@@ -85,19 +129,19 @@ namespace AwayFromHome
             // What made this safe to raise was LivestockPin. Long dwells mean more accumulated creature
             // simulation, which is what let penned animals grind their way out of a fence - so before the
             // pin, throughput and keeping your livestock were directly opposed. They no longer are.
-            dwellSeconds = config.Bind("2 - Rotation", "DwellSeconds", 180f,
+            dwellSeconds = config.Bind("2 - Rotation", "DwellSeconds", 270f,
                 new ConfigDescription(
                     "How long the keeper holds each site alive per visit, after it settles. Long enough for a smelter/kiln/spinning wheel to drain its full backlog (their production accumulator resets and starts draining the instant the site is owned and loaded - one natural tick is enough) and for a few real taming/love-point ticks to land for animals (those genuinely need loaded+owned wall-clock time, not just a visit). Very small pens/workshops need less; ranches you actually want breeding faster benefit from more.",
                     new AcceptableValueRange<float>(5f, 300f)));
             configSync.AddConfigEntry(dwellSeconds);
 
-            minimumCycleSeconds = config.Bind("2 - Rotation", "MinimumCycleSeconds", 600f,
+            minimumCycleSeconds = config.Bind("2 - Rotation", "MinimumCycleSeconds", 900f,
                 new ConfigDescription(
                     "How long a full rotation must take, at minimum. If a lap of every site finishes sooner, the keeper waits out the difference before starting the next one. This is a SAFETY dial, not a performance one. Each visit loads a site and then unloads it again, and every one of those cycles re-instantiates the buildings and re-seats the animals from their saved positions - which is a chance for a creature standing against a fence to be resolved onto the wrong side of it. Left unpaced, three sites are each loaded and unloaded roughly once a minute, about a thousand times a day, and those chances add up: penned animals drift out over time. Fewer, longer visits give the same loaded wall-clock time with a fraction of the churn. The cap on how high this can go is the smelter forfeiture window - keep the whole cycle under ~55 minutes.",
                     new AcceptableValueRange<float>(0f, 3000f)));
             configSync.AddConfigEntry(minimumCycleSeconds);
 
-            settleTimeoutSeconds = config.Bind("2 - Rotation", "SettleTimeoutSeconds", 20f,
+            settleTimeoutSeconds = config.Bind("2 - Rotation", "SettleTimeoutSeconds", 40f,
                 "How long the keeper waits for a site's terrain/objects to finish streaming in before giving up on that visit and moving to the next site. A site that times out is retried next rotation - nothing is lost, the visit is just skipped once.");
             configSync.AddConfigEntry(settleTimeoutSeconds);
 
@@ -105,7 +149,7 @@ namespace AwayFromHome
                 "Radius, in metres, checked for queued terrain-mesh rebuilds when deciding a site has finished loading. Matches the anchor's own settle test.");
             configSync.AddConfigEntry(settleRadius);
 
-            claimIntervalSeconds = config.Bind("2 - Rotation", "ReclaimIntervalSeconds", 5f,
+            claimIntervalSeconds = config.Bind("2 - Rotation", "ReclaimIntervalSeconds", 10f,
                 "While a site is held, how often (seconds) the keeper re-scans for newly-unowned ZDOs in range and claims them. Claims are polite: a ZDO already owned by a real player, or by another keeper, is never touched.");
             configSync.AddConfigEntry(claimIntervalSeconds);
 
@@ -139,13 +183,13 @@ namespace AwayFromHome
 
             restockProduction = config.Bind("1 - General", "RestockProduction", true,
                 new ConfigDescription(
-                    "Whether a stocked Keeper Stone reloads the smelters, kilns, blast furnaces, windmills, spinning wheels and eitr refineries around it from its own six slots. This is the other half of CreditOfflineProduction and the two are only worth much together: that one hands a furnace back the time a frozen server clock owed it, so it genuinely burns through its load while nobody is there - and then stops, because nobody is there to reload it. A full hopper is about seventeen minutes of a rotation that can run for days. The stone walks exactly the path a player's hand walks (the same allowed-item check, then vanilla's own add-ore/add-fuel), so nothing is created, nothing skips a validation, and a furnace that would refuse an item from you refuses it from the stone. While AutoFeed is on, food that animals near the stone eat is never spent this way, so a lox pen beside a windmill does not get its barley ground into flour - turning AutoFeed off makes that stone a pure supply depot and lifts the reservation, which is the right reading of 'this stone does not feed animals'. Turn this off to leave restocking entirely to the player, or to another mod.",
+                    "Whether a stocked Keeper Stone reloads the smelters, kilns, blast furnaces, windmills, spinning wheels and eitr refineries around it from its own eight slots. This is the other half of CreditOfflineProduction and the two are only worth much together: that one hands a furnace back the time a frozen server clock owed it, so it genuinely burns through its load while nobody is there - and then stops, because nobody is there to reload it. A full hopper is about seventeen minutes of a rotation that can run for days. The stone walks exactly the path a player's hand walks (the same allowed-item check, then vanilla's own add-ore/add-fuel), so nothing is created, nothing skips a validation, and a furnace that would refuse an item from you refuses it from the stone. While AutoFeed is on, food that animals near the stone eat is never spent this way, so a lox pen beside a windmill does not get its barley ground into flour - turning AutoFeed off makes that stone a pure supply depot and lifts the reservation, which is the right reading of 'this stone does not feed animals'. Turn this off to leave restocking entirely to the player, or to another mod.",
                     null));
             configSync.AddConfigEntry(restockProduction);
 
             productionReachMeters = config.Bind("1 - General", "ProductionReachMeters", 24f,
                 new ConfigDescription(
-                    "How far from a Keeper Stone its six slots will reload production pieces, in metres. 0 switches restocking off by radius alone. Deliberately much smaller than a site (which is 192m across) and deliberately NOT tied to the leash: the leash is a pen for animals and this is an arm's reach for a workshop, and a player who wants a big pen has no reason to also want their stone feeding a neighbour's furnaces on the far side of the site. Capped below one zone (64m) because the scan for producers only ever looks at the stone's own zone and its eight neighbours, so a larger number here would silently find nothing beyond that.",
+                    "How far from a Keeper Stone its eight slots will reload production pieces, in metres. 0 switches restocking off by radius alone. Deliberately much smaller than a site (which is 192m across) and deliberately NOT tied to the leash: the leash is a pen for animals and this is an arm's reach for a workshop, and a player who wants a big pen has no reason to also want their stone feeding a neighbour's furnaces on the far side of the site. Capped below one zone (64m) because the scan for producers only ever looks at the stone's own zone and its eight neighbours, so a larger number here would silently find nothing beyond that.",
                     new AcceptableValueRange<float>(0f, 48f)));
             configSync.AddConfigEntry(productionReachMeters);
 

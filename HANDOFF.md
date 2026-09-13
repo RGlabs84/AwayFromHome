@@ -1,5 +1,64 @@
 # Away From Home — handoff, 2026-08-15 (v1.1.2)
 
+> **2026-09-12 — 1.0.10, THE LIVE RELEASE (hammer-menu fix, found via LetItGrow coordination; built, 0
+> errors; hex-folded to `HexiumDist/AwayFromHome-v1.0.10.zip`; Rohan is publishing it to hexium.gg).**
+> This is the current shipping version. DLL also staged at `HexiumDist/plugins/AwayFromHome.dll` for the
+> shared testbed swap.
+> Valheim 1.0's build menu filters by `Piece.UsageTagFlags` (a bitfield on `Piece.m_usage`), not the old
+> `m_category`, and a cloned piece keeps its donor's tags rather than earning its own - the stone was
+> sorting under whichever tab `sign_notext` happened to carry. Fixed with one line next to the
+> `m_category` assignment in `KeeperStone.cs`: `p.m_usage = Piece.UsageTagFlags.Crafting;`. Client-side
+> menu grouping only, read locally by the build menu and never synced, so `MinimumRequiredVersion` stays
+> 1.0.2 and an old client is unaffected either way. Also: Rohan eyeballed the Keeper Stone on a real
+> Valheim 1.0 GPU client (LetItGrow's `letit` Gale profile, running this mod's 1.0.9 DLL) for the first
+> time since the 1.0 migration - **renders correctly**, no appearance regression from the sector-API work.
+>
+> **Cross-mod coordination note.** LetItGrow independently found a genuine Valheim 1.0.12 regression -
+> `Pickable.RPC_Pick` dereferences `Player.m_localPlayer` unguarded (server decompile line 71031),
+> which throws before `Drop`/`RPC_SetPicked` whenever a dedicated server executes it with nobody
+> nearby (their Scarecrow hit it 3,778 times in one session). This mod never touches `Pickable`, and a
+> body-level re-audit of every vanilla method this mod invokes headless (`Smelter.RPC_AddOre`,
+> `RPC_AddFuel`, `ItemDrop.DropItem`, `Smelter.UpdateSmelter`, `SnapToGround.Snap`/`SnappAll`) found none
+> of them reference `Player.m_localPlayer` - confirmed unaffected, not just assumed. Full record and the
+> methodology lesson (signature-only audits can miss this class of bug) is a dated addendum at the top
+> of `MIGRATE-1.0.md`.
+
+> **2026-09-09 — 1.0.9 (Valheim 1.0.7 compatibility; built, refchecked client + server, booted on the
+> real 1.0.7 Linux dedicated server in testbed profile `afh`; hex-folded `HexiumDist/AwayFromHome-v1.0.9.zip` 2026-09-09 23:2x; NOT deployed, NOT on Hexium).**
+> The 1.0 sector API (`Vector2s`, `SimulationDistance`, no `m_activeArea`/`m_activeDistantArea`, no 2-arg
+> `FindObjects`) is bound through the new `ZoneCompat.cs`; `KeeperStoneHover` implements the new
+> `Hoverable.GetHoverOffset()`; `afh_diag` reads the 1.0 `PieceTable` shape. The last two were NOT in the
+> morning's `MIGRATE-1.0.md` - the compiler found them. Full record, audit table and evidence: `MIGRATE-1.0.md`
+> (top banner); player-facing summary and the overlap behaviour change: `HexiumDist/CHANGELOG.md`.
+> `ServerSync CurrentVersion` 1.0.9, minimum stays 1.0.2 (open question - no pre-1.0.9 build loads on 1.0.7 anyway).
+
+> **2026-09-05 — 1.0.8 (built + hex-folded: `HexiumDist/AwayFromHome-v1.0.8.zip`, DLL sha256
+> `0586e0cc…fccb67`; NOT deployed — Rohan deploys, rule #3; not on Hexium).** The Wonderland server was
+> OOM-killed three times in six days, climbing ~1 GB/hour from boot with nobody online. 1.0.6's anchor gate
+> `ZoneSystem.IsZoneLoaded` is also false while a dungeon or delayed-spawn location is streaming assets in
+> (`SetLoadingInZone`), so any ring with a crypt in it was instantiated, skipped, destroyed and re-listed
+> every other tick for the whole visit (19,682 `Loading dungeon` vs 315 `Spawning dungeon` in one session).
+> `ZoneAnchor.cs` now gates on `HasTerrain` (`m_zones.ContainsKey`). Also server-friendlier defaults in
+> `Configuration.cs` (cycle 900, dwell 270, settle 40, stone scan 300, reclaim 10 - same 30% loaded time,
+> a third fewer load/unload cycles); the live cfg keeps its own values until Rohan edits it. `ServerSync CurrentVersion` 1.0.8,
+> minimum stays 1.0.2. Same fix shipped as LetItGrow 0.1.4. Write-up and verification recipe:
+> `libs-Tools/IMPLEMENTATIONS/ZoneAnchor.md`, addendum 2026-09-05. **Known small follow-up, not in 1.0.8:** `TraderRepair.cs` line ~79
+> only removes a trader from `Watched` when it is still alive, so a trader destroyed inside its 30 s watch (a
+> visit ending) stays in the set forever - unbounded but tiny (one dead wrapper per trader instantiation);
+> same slip in TortalPortal's copy. Fix by removing unconditionally. Next version.
+
+> **2026-09-04 — 1.0.7 (live on the Wonderland server, not yet on Hexium).** A Keeper Stone and a
+> LetItGrow Scarecrow farm shared one zone; both mods' `ZNetScene.CreateObjects` prefixes appended it,
+> the game instantiated every ZDO there twice, and the zone's `TerrainComp` destroyed its own
+> server-owned ZDO through vanilla's duplicate clean-up — three zones of terrain edits gone in one
+> tick. `ZoneAnchor.cs` now appends only ZDOs not already listed and sweeps at `Priority.Last`,
+> `OwnershipClaim.cs` never claims `_TerrainCompiler`, `TerrainCompGuard.cs` gained a
+> `TerrainComp.Awake` prefix that detaches a same-ZDO stale instance (`m_zdo = null`, never
+> `ResetZDO()`), and the seal: `ZoneAnchor.Set` refuses a site (keeper skips the round) while
+> LetItGrow's anchor holds an overlapping ring, found by reflection. Minimum client version stays 1.0.2. Full write-up and the restore procedure:
+> `libs-Tools/IMPLEMENTATIONS/ZoneAnchor.md`, addendum 2026-09-04.
+
+
 **1.1.1 is verified live. 1.1.2 is not verified at all.** The 1.1.1 record below stands as written — four
 bugs found and fixed, three of which meant the mod's headline feature had never once worked on a dedicated
 server. Everything 1.1.2 adds sits on top of that, compiles, packages, and has never been in a running

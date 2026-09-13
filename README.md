@@ -1,7 +1,7 @@
 # Away From Home
 
 **Status: v1.1.2 — the Keeper Stone stops being a marker and becomes the centre of the pen.** It is now a
-six-slot container, an autofeeder that puts real food on the ground, and the origin of a leash circle the
+eight-slot container, an autofeeder that puts real food on the ground, and the origin of a leash circle the
 player can see and set. Everything through 1.1.1 was verified on a live dedicated server; **none of the
 1.1.2 surface has been exercised in a live game yet** — it compiles, it packages, and it is what the next
 session is for. See **Handoff** at the bottom for the exact line between the two.
@@ -40,7 +40,7 @@ The stone now carries six components, all added at registration in `KeeperStone.
 build cost, category and recovery are unchanged: 10 Mushroom, 10 MushroomYellow, 5 SurtlingCore, hammer's
 Misc tab, no crafting station.
 
-### It is a container — six slots, on the stone's own ZDO
+### It is a container — eight slots, on the stone's own ZDO
 
 `KeeperStore` builds a 3×2 `Container` on a **child object that carries no collider**, and points
 `m_rootObjectOverride` at the root's `ZNetView`. Three separate traps forced that arrangement and every
@@ -130,7 +130,7 @@ keep working when nothing is watching) and refuses to spend food unless every on
 | `Configuration.autoFeed` | the off switch, synced |
 | `_nview.IsOwner()` | same rule `ProductionCatchUp` uses — whoever owns the stone serves |
 | `LivestockPin.FrozenCount == 0` | **never dispense into the load window**; a held-still animal cannot walk to anything, so a serving now is pure waste and pure exposure to the 3600 s despawn timer |
-| no live serving under `afh_serving` **that anyone hungry can eat** | one at a time, so six slots stay meaningful — but a serving nobody present will touch is released rather than left to block the pen |
+| no live serving under `afh_serving` **that anyone hungry can eat** | one at a time, so eight slots stay meaningful — but a serving nobody present will touch is released rather than left to block the pen |
 | at least one **hungry** animal in range | nothing is spent on a full pen |
 
 Note what is **not** in that list: a leash. `KeeperFeeder.FeedRange` uses the pen's outer radius when there
@@ -169,7 +169,7 @@ perception only; `IsHungry` and `m_consumeItems` still decide everything about w
 while the site is actually loaded. Unattended, that means during the keeper's visit — not continuously
 between visits. Feeding is therefore paced by the rotation exactly as taming is.
 
-### It is a supply depot — the same six slots reload your furnaces
+### It is a supply depot — the same eight slots reload your furnaces
 
 `KeeperSupply` is the other half of `ProductionCatchUp`, and the two are only worth much together. That
 one hands a smelter back the wall-clock time an empty server's frozen clock owed it, so a kept site's
@@ -550,7 +550,7 @@ against it.
 
 1.1.2 is the first release since that **changes the prefab**. The Keeper Stone now carries a `Container`,
 and an older client builds its own copy of that prefab *without* one — so it would stand in front of a
-stone holding six slots of food it cannot see, open or fill, and the leash circle it is being asked to
+stone holding eight slots of food it cannot see, open or fill, and the leash circle it is being asked to
 respect would not draw. Worse, prefab mismatch is this stable's hard-won answer to *how does ZDO data get
 destroyed*: `ZNetScene.CreateObjectsSorted` destroys any prefab hash it cannot resolve. That is a
 behavioural split of exactly the kind the sync exists to prevent.
@@ -622,7 +622,7 @@ stone presents as `AFH_KeeperStone`.
 The loop that produces is a good one: walk past your stone and your ore, coal and animal feed go straight
 into it; the stone then feeds the pen and reloads the furnaces while you are gone. AzuAutoStore's own
 default of *Must Have Existing Item To Pull* means a stone only ever tops up what you have already chosen
-to keep in it — exactly the behaviour you want from six slots.
+to keep in it — exactly the behaviour you want from eight slots.
 
 To give the stone its own pull radius or an item filter, add it to `Azumatt.AzuAutoStore.yml`:
 
@@ -689,6 +689,12 @@ both reimplement the arithmetic from the ZDO instead.
   than being destroyed.
 - **AdminBypass** *(new)* - whether an admin's stones are exempt from the cap. Default true. Implemented in
   both places the cap is enforced; see the caveat above about it not yet being confirmed live.
+- **BlastFurnaceAcceptsAllOres** *(new in 1.0.2)* - whether a blast furnace also smelts the ordinary
+  smelter's ores (copper, tin, iron, silver) on top of its own black metal and flametal. Default true.
+  Copied off the live `smelter` prefab, so ores added by a game update or another mod come across too.
+  Takes effect on **world load** - the list is written onto the prefab once, and pieces already standing in
+  a loaded zone keep the list they were built with. Turning it back off with ore still queued in a furnace
+  discards that ore: vanilla drops nothing it has no conversion for.
 - **AutoFeed** *(new)* - whether a stocked stone puts food out for the animals around it. Default true.
   Turn it off to leave feeding entirely to the player or to another mod. It does **not** require a leash:
   an unleashed stone still feeds, out to a 12 m default, because losing the feeder was never what a player
@@ -757,6 +763,23 @@ with a device**, and `BuildKit` now refuses to run without one. Unity writes to 
 while the csproj embeds `Assets\awayfromhome_kit`, so the manual copy is still required — a stale copy
 ships the old asset with no change in DLL size.
 
+> **1.0.6 — the appearance bug was `_MainTex_ST`, and everything shipped is now byte-faithful.** Three
+> releases chased "black and white crap" through the texture (a tint in 1.0.2, a shadow lift in 1.0.4, a
+> tone remap in 1.0.5) while every link in the pipeline was being proven correct: the shipped 2048 DXT1
+> correlates 0.996 with the source at the same orientation (0.055 flipped, so not upside down), the bundled
+> mesh matches the GLB index-for-index - 12,222 verts, UV0 exactly `(u, 1-v)` per glTFast, all 8,309
+> triangles identical - and the bundle bytes are inside the DLL. The one thing no check covered was the
+> **donor material's texture scale/offset**. `new Material(donor)` copies `_MainTex_ST`; `SetTexture` does
+> not reset it; and `DumpMaterial` walked the shader's declared properties, which ST vectors are not - so
+> it was invisible in every client log this was diagnosed from. A tiled sign texture over a fragmented 1:1
+> atlas gives hard-edged confetti of the atlas's own colours on every surface, which is exactly what the
+> in-world screenshots showed. `NeutraliseDonorSurface` now resets scale/offset on every texture slot to
+> identity (what the glTF specifies - no `KHR_texture_transform`) and **logs the donor's previous values**,
+> and `DumpMaterial` prints `[st scale/offset]` beside every texture. The tone knobs are set to identity
+> `(0, 1, 1)` so the albedo ships unmodified - the original brief. Lesson: when the asset is proven faithful
+> at every stage and still renders wrong, the remaining suspects are the parts of the material that are
+> *not* properties. Print those too.
+
 It has its own project rather than borrowing Avalor's because Avalor's builder sweeps **every** `.glb`
 under `Assets/` into one bundle, and a shared project would have folded this mesh into Avalor's shipping
 bundle.
@@ -813,7 +836,7 @@ correct fix rather than a workaround.
 
 1. **The store.** That the `Container` child builds on every stone, that hover text and Use resolve to
    `KeeperStoneHover` rather than to `Container` (the trap the colliderless child exists to close), that
-   the six slots persist across a zone unload and a server restart, and that hammering a stocked stone
+   the eight slots persist across a zone unload and a server restart, and that hammering a stocked stone
    down spills the food.
 2. **The feeder.** That a serving actually appears, that an animal perceives it, walks to it and eats it,
    that `s_tameLastFeeding` moves as a result, and that a serving is not put out during the load window.
@@ -850,3 +873,254 @@ first boot. Shut it down with a real Ctrl+C, never `Stop-Process`.
 **Where the design record lives:** `libs-Tools/IMPLEMENTATIONS/AwayFromHome.md` and
 `libs-Tools/IMPLEMENTATIONS/ZoneAnchor.md`. `MASTER_IMPLEMENTATIONS.md` indexes both.
 `libs-Tools/HEADLESS-AND-EMPTY-SERVER-FACTS.md` holds the empty-server traps in full.
+
+---
+
+**Addendum, 2026-08-26 (public v1.0.1):** three changes, kept here rather than folded into the 1.1.2
+narrative above since the version scheme was already renumbered for release by that point.
+
+1. **The Keeper Stone was regenerated** (`Art/keeperstone_v3_*`) — the shipped caps read as one fused dark
+   mass from the front; the new generation forces open air between all three.
+2. **Store slots 3×2 → 4×2 (six → eight)** — `KeeperStore.Width`/`Height`.
+3. **`SnapGuard.cs` + `TraderRepair.cs`, new.** TortalPortal (`tortalportal-30`, a sibling mod session)
+   root-caused traders getting buried under their own hut as a real vanilla race — `SnapToGround` is a
+   global list drained once per `SnappAll()`, a trader gets exactly one real chance to land on finished
+   terrain, and this mod's whole mechanism (loading a site's zone with no player near it, repeated on
+   every keeper visit) makes hitting that race far more likely than in an unmodded game. Full mechanism:
+   `libs-Tools/SNAPTOGROUND-AND-REMOTE-ZONE-LOADING-FACTS.md`. Ported as AwayFromHome's own local copy of
+   TortalPortal's v1.4.5 fix (a `Snap()` prefix that finishes a queued heightmap rebuild before the
+   raycast, a `SnappAll()` prefix that defers not-ready snappers instead of dropping them, and a 30s
+   watchdog that repairs a trader already found buried — the only piece that can fix an existing save) —
+   **not** a shared libs-Tools file; that specific cross-mod coordination was put on hold by TortalPortal's
+   own user mid-session, though the diagnosis itself isn't in question. New synced config
+   `RepairSunkenTraders` (default on). **Compiles clean, not yet live-tested** — no trader has actually
+   been observed getting buried or repaired in a running session; this needs a real soak with a trader
+   camp inside a kept site's ring before it can be called verified rather than merely reasoned-through.
+
+---
+
+**Addendum, 2026-09-01 (public v1.0.2):** the stone finally shows its own texture, the blast furnace takes
+every ore, and the server logs were read end to end.
+
+1. **THE MODEL WAS BEING REPAINTED BY THE DONOR, TWICE, AND NO LOG EVER SAID SO.** The stone clones
+   `sign_notext`'s material to inherit Valheim's `Custom/Piece` shader — and a clone keeps the donor's
+   *entire* surface description, not just its shader. `NeutraliseDonorSurface` had been clearing the
+   gloss/metallic maps since 1.1.0 and stopped there. Two properties it never touched:
+   - **`_Color`**, which `Custom/Piece` multiplies straight into `_MainTex`. Whatever colour the sign was
+     authored with was re-tinting our albedo on every stone. The glTF material declares no
+     `baseColorFactor`, and in glTF that *means* white — so white is what the asset specifies, not a
+     preference. Now forced (with `_BaseColor`, `_TintColor`).
+   - **`_ValueNoise`, inherited at 0.3.** The shader samples `_NoiseTex` in world space and multiplies
+     that fraction of it into the albedo. It exists so a wall of identical wooden panels does not read as
+     tiled, and on a vanilla piece it is invisibly correct; over a one-off hand-textured monument that
+     already carries its own variation it is just a dirty mottle. Now zeroed (with `_ValueNoiseVertex`).
+
+   **Why two sessions of "it looks wrong" never found these: `DumpMaterial` did not print colours.** It
+   switched on `Texture` and `Float`/`Range` and skipped `Color`/`Vector` entirely, so every appearance
+   report was diagnosed against a dump that proved `_MainTex` was bound and said *nothing* about what was
+   being multiplied over it. The general lesson is bigger than this bug: **a diagnostic that omits a
+   property class will hide precisely the bug that lives in that class**, and it will look thorough while
+   doing it. Colours are dumped now.
+
+   Also `BakeCompressed` now uses `DXT1`/`Best` instead of `DXT1Crunched`/`Normal`. Crunch is a *second*
+   lossy pass on top of DXT1, traded for download size — and this texture never travels on its own, it is
+   embedded in the DLL. So the trade bought nothing and cost the fine detail (bark grain, cap speckles)
+   that generating at 4K existed for. Bundle 4,779 → 6,092 KB, DLL ~5.0 → 6.4 MB.
+
+   *Naming trap worth recording:* the ask was "make it look like the **v2** glb". `Art/keeperstone_v2.glb`
+   has **zero materials and zero textures** — it is a Meshy *preview*. `_v2`/`_v3` are Meshy task names
+   while the author counts *models*, so "v2" meant model #2, `keeperstone_v3_final.glb`. Read the GLB's
+   own `materials`/`images` arrays before acting on any "make it look like X".
+
+2. **`BlastFurnaceOres.cs`, new — the blast furnace accepts every smelter ore.** Vanilla splits ore across
+   two pieces, which costs more here than elsewhere: a keeper site tends a fixed ring, so a redundant
+   smelter standing beside a furnace is paid for on *every lap of the rotation*, forever.
+
+   **No Harmony patch.** The whole change is appending to the `blastfurnace` prefab's
+   `Smelter.m_conversion`, and that single list is what `IsItemAllowed` (the switch *and* the RPC),
+   `FindCookableItem`, `Spawn` and `DropAllItems` all read — so every path agrees by construction.
+   **Patching `IsItemAllowed` alone would have let ore in and produced nothing**, because `Spawn` needs the
+   conversion's `m_to` to know what to make.
+
+   Copied off the **live `smelter` prefab**, never a hard-coded ore list — so a game update or another mod
+   that teaches the smelter something new is picked up for free. That paid immediately: it found **seven**
+   conversions, including `IronOre`, `BronzeScrap` and `CopperScrap`, which a written-down list would have
+   missed. Fresh `ItemConversion` objects rather than the smelter's own instances, so nothing later editing
+   one prefab silently edits the other. Called from `KeeperStone.TryRegister` (it wants the same moment:
+   ObjectDB and ZNetScene both populated) behind its own `_applied` latch — TryRegister fires from three
+   hooks by design, and without the latch the list would grow without bound across world loads.
+   Synced config `BlastFurnaceAcceptsAllOres` (default on), effective on world load.
+
+3. **`MinimumRequiredVersion` raised to 1.0.2 — for the ore list, NOT the model.** This is the rule at the
+   top of `Configuration.cs` being applied, not bent. The model earns no bump: the prefab hash is
+   `"AFH_KeeperStone".GetStableHashCode()`, unchanged, so an old client resolves the stone perfectly and
+   merely renders the previous texture. The ore list earns one because **a mismatch destroys items** —
+   `Smelter.OnAddOre` calls `RemoveItem` on the player's inventory *before* `InvokeRPC("RPC_AddOre")`, and
+   `RPC_AddOre` silently discards anything the **owner's** conversion list cannot name. A 1.0.2 client
+   feeding copper to a furnace owned by a 1.0.1 server watches that copper leave and arrive nowhere.
+   Worth knowing: **ServerSync's `VersionCheck` is bidirectional** — `CurrentVersion >= their minimum`
+   *and* `their current >= our minimum` — so one bump closes both halves.
+
+4. **Server logs read end to end: zero AwayFromHome exceptions or stack frames, in any log, ever.** Three
+   things that look like ours and are not, recorded so the next reader does not re-investigate them:
+   - **`ArgumentNullException: Value cannot be null. Parameter name: shader` at
+     `ShieldDomeImageEffect.Awake`** — vanilla, on every headless boot, present in logs from profiles
+     without this mod. It reads as ours only because it lands ~20 lines above the AFH registration block.
+   - **`Hidden/InternalErrorShader` / "HAS NOWHERE TO GO"** and **"could not render a build-menu icon"** —
+     the expected headless outcome. No graphics device means Valheim's shaders never load, the donor
+     material falls back to the error shader, and that fallback declares *no properties at all*, so every
+     `HasProperty` probe misses. Both lines are now captioned via a `Headless` helper, and the icon line
+     drops Warning→Info on a server. They had already misdirected at least twice.
+   - The `TerrainComp.Load` suppression counter climbing into the thousands is the guard **working**.
+
+5. **One real bug the scan did find: the settle-failure warning could not name its own cause.**
+   `IsSiteReady` gates on six terms; `SiteCensus.Result.Describe` reports four. A genuine logged failure
+   read `8 piece(s) of an expected 8, 1734 object(s) total, 0 not yet instantiated, zones all loaded` —
+   every stated term satisfied and no stated reason — because the blocker was one of the two the census
+   cannot see (object-count stability, or a queued heightmap rebuild). The message's own comment claimed
+   it existed to answer exactly that question. It now appends `blocked on: …`. Note the sharp edge:
+   `lastTotal` is overwritten immediately after the stability compare, so reporting the movement needs a
+   separate `prevTotal` — reading `lastTotal` there prints the same number twice.
+
+**Live-booted on the Linux rig** (`start-afh-server.sh`, world `AfhDedi`): v1.0.2 loads, seven ores added
+to the furnace, a site settled 55/55 pieces claiming 1,047 objects, zero errors, clean SIGINT save
+(139,757 ZDOs). **Still not eyeballed in a client**, which is the one thing a server boot cannot prove
+about a change whose whole subject is how the model looks.
+
+---
+
+**Addendum, 2026-09-01 (public v1.0.3): `ZoneAnchor` was CAUSING the terrain storm `TerrainCompGuard`
+exists to suppress.**
+
+`TerrainCompGuard` has silenced the vanilla `TerrainComp.Load` null-dereference since 1.1.0 — 3,795
+suppressions in one run on this rig, past 10,000 in another. Those numbers were read as "vanilla is
+noisy". They were mostly self-inflicted, and `ZNetScene_CreateObjects_Prefix` was where.
+
+It handed ZNetScene `FindSectorObjects(anchorZone, Ring, m_activeDistantArea, …)`, which is wrong here in
+two compounding ways:
+
+1. **It ignored whether a zone had been built.** `PokeZones` deliberately builds at most **one new zone per
+   0.25 s tick** (Ring 1 = 9 zones ≈ 2.25 s), so for the opening seconds of *every* site visit most of the
+   ring does not exist yet. Handing the engine objects that belong to a zone with no heightmap is exactly
+   the ordering that loses vanilla's race — `TerrainComp.Awake` finds no hmap, returns early leaving its
+   arrays null, and `Update → CheckLoad → Load` dereferences them every frame from then on. The original
+   root-cause note already said *"forcing distant zones to load with nobody there is exactly the ordering
+   that loses that race"* — it just never connected that to this mod's own anchor being the thing forcing
+   them.
+2. **`m_activeDistantArea` (1) added a band at Ring+1 that `PokeZones` never pokes at all**, so those zones
+   were not merely late — they were never going to load. Every lap re-fed objects from permanently unbuilt
+   zones. The old comment on that argument warned a `0` would mean "not one distant object is ever
+   requested"; true, and requesting them *was* the harm. Worth noting every other `FindSectorObjects` call
+   in this mod (census, ownership, livestock, supply, telemetry, catch-up) already passed `0` — this was
+   the lone exception, which is the kind of asymmetry worth grepping for.
+
+**The fix:** walk the ring zone by zone, skip anything failing `ZoneSystem.IsZoneLoaded`, and take only
+that zone's own objects via `ZDOMan.FindObjects` (private; reachable because the csproj publicizes the
+assembly). **Nothing is lost by waiting** — an object in an unbuilt zone was never instantiated, so gating
+cannot sweep away anything that exists; it only defers instantiation until there is ground to stand on.
+`SiteCensus` already gates the same way and already requires every ring zone loaded before a site counts
+as settled, so the settle path is untouched. The guard stays: the vanilla bug is real and other mods'
+anchors can still trip it.
+
+**`MinimumRequiredVersion` deliberately stays at 1.0.2.** The keeper runs server-side only
+(`KeeperManager` stands every client down), so a client's copy of this patch never executes — the textbook
+"purely server-side" case the rule says does not earn a bump.
+
+**Credit:** root-caused by the LetItGrow session, which made the same change to its own anchor in 0.1.2 and
+watched its storm drop to ~zero, then flagged that AwayFromHome's anchor still had the whole-ring-at-once
+shape. Two of its other 0.1.2 changes matter for interaction testing here: its terrain repair no longer
+calls `comp.Awake()` (that re-ran HearthBelow's Awake postfix and threw a duplicate-RPC-key
+`ArgumentException` on a live server), and its ownership claim now skips anything carrying a `Character` —
+so at a site that is both a farm and a Keeper Stone site, **this mod's `OwnershipClaim` is now the only
+thing simulating creatures**. No double-claim contention any more, but creature behaviour there is
+entirely ours.
+
+---
+
+**Addendum, 2026-09-01 (public v1.0.4): the stone was too dark, and every other theory was wrong.**
+
+After 1.0.2 removed the donor tint and the value noise, the stone still read as a black lump with harsh
+pale flecks. **The pipeline turned out to be entirely correct and the asset is simply too dark for
+Valheim.** Establishing that took extracting what actually ships rather than reasoning about it — a new
+`KeeperStoneTextureDump.cs` (Editor-only, menu `AwayFromHome → Dump Baked Textures`) writes the BAKED
+textures back out as PNGs. Every previous appearance argument on this asset had been conducted against
+the source `.glb` or against a log line, neither of which shows what the player is being shown.
+
+Ruled out, each with evidence rather than inspection:
+- **Pipeline mangling the albedo** — the shipped 2048 DXT1 measures R67.9/G74.5/B67.5 against the source's
+  R68.7/G75.4/B68.3. Faithful to within 1/255. Nothing is being lost or shifted in the bake.
+- **Tangent handedness / the normal map** — the dump reports 12,222 tangents, none degenerate. And the
+  map itself is *near-flat*: mean (127, 127, 253), **standard deviation ≈ 7/255**. Meshy returned generic
+  wrinkles, not baked relief. It is far too weak to produce the faceted look and can be discounted
+  entirely. (It is still shipped; it does no harm.)
+- **UV-gap bleed into the mipmaps** — this was the best theory and it is wrong. A native-resolution crop
+  of the atlas shows it is fully dilated: islands smear into each other, there are no empty gaps, so
+  there is no black to pull in at higher mips. The dark regions are *authored content*, with visible
+  weave detail in them, not unused space.
+
+**What it actually is, measured:** mean luminance **28.8%**, and **54.7% of all texels below 20%
+luminance**. Over half the texture is near-black, with large pure-black regions directly against pale
+cream. Fine under Meshy's studio light on a white background — which is where it was approved — and
+hopeless in forest shade at night.
+
+**The fix is `ShadowLiftGamma` in `KeeperStoneBundleBuilder` (1.45; 1.0 disables it).** It is deliberately
+*not* another tint: `TintTowards` pushed the whole texture toward a chosen hue and was rejected for making
+the stone read as "a screwed up blue/grey mushroom thing". This curves **luminance only** and scales the
+RGB triple by the resulting ratio, so hue and saturation come out exactly as authored — a per-channel
+gamma would raise dark channels proportionally more and desaturate, which is the very failure being
+escaped. Result: mean 0.288 → 0.388, texels below 20% luminance 54.7% → 23.8%, blue still blue.
+
+**`MinimumRequiredVersion` stays at 1.0.2.** This is one texture inside the mod's own bundle; the prefab
+hash is still `"AFH_KeeperStone".GetStableHashCode()`, so an old client resolves the stone and renders the
+darker texture. Not worth a lockout.
+
+**The generalisable lesson:** four separate sessions have now chased this model's appearance through the
+*material* and the *pipeline*, and the answer was in the asset's own histogram the whole time. Measure the
+texture — mean luminance and the fraction below a threshold — before touching a shader property. And dump
+what actually ships, because the source file and the log line both agree with each other while neither
+describes what is on screen.
+
+---
+
+**Addendum, 2026-09-01 (public v1.0.5): the lift was the right diagnosis and the wrong instrument.**
+
+1.0.4's `ShadowLiftGamma` fixed the shade case and broke the daylight case. Shown the stone in sunlight,
+the complaint came back as *"get that black and white crap out"* — the same patchwork, reported from the
+opposite end. The reason is structural, not a bad constant: **this texture's histogram is bimodal**
+(near-black patches against pale cream, with the blue caps between), and a gamma curve can only raise or
+lower everything at once. Lifting the dark half necessarily drove the pale half toward blown-out white.
+No value of a single gamma can pull two extremes *toward each other*.
+
+**So brightness was replaced with RANGE.** `RemapTone` rescales luminance into `[OutputBlack,
+OutputWhite]` instead of `[0, 1]`, so nothing in the shipped texture is pure black or pure white any more
+— which is literally the ask. As with the lift it is applied to **luminance**, with the RGB triple scaled
+by the resulting ratio, so hue and saturation survive exactly; a per-channel version would desaturate the
+caps toward grey, which is the failure this entire line of work keeps circling back to.
+
+Three tunables, in the order worth turning them: `OutputBlack` (0.16 — raise if dark patches still read as
+holes), `OutputWhite` (0.70 — **lower this if pale patches still blow out in sunlight**, it is the one that
+answers "white crap" specifically), `ToneGamma` (1.25, shapes the midtones). `ShadowLiftGamma` is left in
+place at 1.0 (off) rather than deleted, because its reasoning is worth having beside its replacement: it
+was right that the texture was too dark and wrong that darkness was the whole complaint.
+
+Measured on the shipped albedo, source → 1.0.4 → 1.0.5:
+- luminance range `[0.000 … 1.000]` → (lifted) → **`[0.114 … 0.665]`**
+- below 20% luminance **54.7% → 23.8% → 4.4%**
+- above 80% luminance → **0.0%**
+- mean 0.288 → 0.388 → 0.346
+
+The bake now prints `albedo tone: mean=… range=[…] below20%=… above80%=…` on every build, because "did
+the tone work actually run" had otherwise been answerable only by shipping it and looking, which is how
+this asset burned two rounds.
+
+**The lesson worth keeping:** when a texture is reported as too dark *and* too bright depending on the
+light, stop reaching for brightness. That is a **contrast** complaint, and the fix is to bound the range,
+not to move it.
+
+**A shared-rig hazard worth writing down:** `profile-letitgrow` mirrors the Gale `Test-icles` profile
+wholesale and sibling sessions deploy into both live. A LetItGrow DLL rewritten while the client was
+memory-mapping it produced a Mono `SIGABRT` with *mangled-metadata* errors — `ExecutionEngineException:
+String conversion error: Illegal byte sequence` and `InvalidProgramException: Invalid IL code in
+Update._BoxedValue:dsPerPlant` (not a real signature; the torn tail of LetItGrow's `SecondsPerPlant`
+string). Neither mod had a bug. Diagnose with file mtimes against the crash time, not with code; a running
+server is immune because it holds its image in memory, and that asymmetry is the tell.

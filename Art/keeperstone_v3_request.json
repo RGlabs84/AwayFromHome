@@ -1,0 +1,9 @@
+{
+  "mode": "preview",
+  "prompt": "Weathered Norse mushroom relic: a narrow iron-banded bark stalk wrapped in leather straps. Three broad oyster-shaped indigo blue mushroom caps jut asymmetrically at different heights and angles, each with clear open air between it and the others - never touching, never fused into one mass. Norse runes carved into the gills glow pale cyan. Small mushrooms and moss cling to the gnarled roots. Ancient and grim, every cap distinctly separate and readable. One solid connected object, only stalk and caps, no floating parts, no lantern, no chain. NOT a rounded heap, NOT a fused clump.",
+  "art_style": "realistic",
+  "should_remesh": true,
+  "topology": "triangle",
+  "target_polycount": 8000,
+  "ai_model": "latest"
+}

@@ -1,5 +1,277 @@
 # Changelog — AwayFromHome
 
+## [1.0.10] — Valheim 1.0.7
+
+### Fixed
+
+- **The Keeper Stone now lists under the hammer's Crafting tab.** Valheim 1.0's build menu filters by
+  a `Piece.m_usage` bitfield instead of the old category, and a cloned piece inherits its donor's
+  tags rather than earning its own - so the stone was sorting wherever its donor piece happened to
+  land. `MinimumRequiredVersion` stays 1.0.2; this is a build-menu grouping only, read locally by
+  each client, and was never part of the prefab or the wire.
+
+## [1.0.9] — Valheim 1.0.7
+
+- Requires BepInExPack Valheim **5.4.2350** or newer (the Valheim 1.0 pack; older packs can take the chainloader down on 1.0's Unity 6). The manifest dependency was raised to match.
+
+Compatibility release for Valheim 1.0.7 (client build 25185596, dedicated server build 25185644,
+network version 39). Nothing on the mod's own wire changed; `MinimumRequiredVersion` stays 1.0.2 -
+but note that no earlier build of this mod can run on a 1.0.7 game at all (see below), so server and
+clients should move to 1.0.9 together with the game update.
+
+### Fixed
+
+- **The sector API.** Valheim 1.0 retyped zone coordinates from `Vector2i` to `Vector2s`, folded
+  `ZDOMan.FindSectorObjects`' two distance ints into a `SimulationDistance` struct, removed the
+  2-argument `ZDOMan.FindObjects`, and deleted `ZoneSystem.m_activeArea` / `m_activeDistantArea`.
+  Every sector site in the mod - the zone anchor's poke loop and per-zone feed, the sector
+  subscription, the site census, the ownership claim, livestock hold/return, keeper supply,
+  production catch-up and telemetry - now goes through one small `ZoneCompat.cs` that binds to the
+  1.0.7 signatures. Sweeps pass `classic: true`, which reproduces the pre-1.0 full square ring
+  exactly; without it 1.0 filters a ring to a disc and every `Ring` count in the mod would silently
+  change meaning.
+- **`Hoverable` gained `GetHoverOffset()`.** The Keeper Stone's readout implements it (returning 0,
+  the stock value: no extra interact reach); without it the component fails to load on 1.0.7.
+- **`afh_diag` read the hammer's piece table the old way.** `PieceTable.m_availablePieces` is a flat
+  set on 1.0 and the per-category buckets moved; the command reports both and no longer indexes a
+  set. Diagnostics only - nothing a player sees.
+- Every one of the mod's 30 Harmony targets resolves on both the 1.0.7 client and the 1.0.7
+  dedicated server (checked by exact signature); `Player.PlacePiece` and `Piece.SetCreator` gained
+  parameters but are still single overloads, so the by-name patches bind unchanged.
+
+### Changed
+
+- **The anchor's and the sector subscription's "already inside the player's area" back-off grows
+  with the game's simulation distance.** Before 1.0 both stopped feeding a site's zones once the
+  site's ring came within `m_activeArea + Ring` zones of the reference position (the anchor) or of
+  the subscribing peer (the subscription), where that field was 1 in code (2 on the shipped
+  ZoneSystem prefab). On 1.0 the same test reads the live near simulation distance, which defaults
+  to 2 and can be raised by the player, so the back-off distance is 2 + Ring by default and larger
+  on a server whose players run a higher setting. The intent is unchanged - vanilla is already
+  carrying those sectors - and the duplicate-listing guard behind the anchor still runs either way.
+- **The sector subscription's distant band follows the live far simulation distance** (the removed
+  `m_activeDistantArea`, 2 by default on 1.0 where the old field was 1 in code).
+
+## [1.0.8] — The Zone That Would Not Stay
+
+Server-side only. Clients on 1.0.2 or later keep joining; nothing on the wire changed.
+
+A live server was being killed by the kernel for running out of memory roughly once a day, climbing
+about a gigabyte an hour from boot with nobody online. The cause was the anchor's own safety gate.
+Since 1.0.6 the keeper only handed the object streamer zones the game reported as "loaded", so that
+nothing would ever be built over ground that did not exist yet. But "loaded" in the game's vocabulary
+also means "nothing in here is still streaming assets in", and a crypt, a cave, or any delayed-spawn
+location switches that flag off the instant it is instantiated, then back on when it is destroyed.
+So a ring with a dungeon in it was built, torn down, and built again every other tick for the whole
+visit - the server logged 19,682 dungeon loads against 315 that ever finished in one day, and the
+memory never came back.
+
+### Fixed
+
+- **The anchor gates on "this zone's terrain exists"**, which is what the gate was ever for, and no
+  longer on the streamer's loading flag. Objects in a zone that is mid-stream stay listed, exactly as
+  they do around a player, and the game's own priority ordering finishes the dungeon the vanilla way.
+- Dungeons and delayed-spawn locations inside a keeper's ring now load once per visit instead of
+  hundreds of times, and a keeper next to a crypt no longer leaks memory on every rotation.
+
+### Changed
+
+- **Server-friendlier rotation defaults.** How often a site is loaded and unloaded is set by the cycle
+  alone; how much simulated time it gets is set by the dwell. So the lap floor goes 600 s → 900 s (a
+  third fewer load/unload cycles) and the dwell 180 s → 270 s in the same ratio, leaving every site the
+  same 30% of wall-clock time it had. Settle timeout 20 s → 40 s, so a busy server skips fewer visits
+  (a skipped visit is churn that bought nothing). Keeper Stone re-scan 60 s → 300 s (placing or
+  breaking a stone still triggers an immediate re-scan) and re-claim pass 5 s → 10 s. Existing config
+  files keep their values; these are the numbers a fresh install gets.
+
+## [1.0.7] — The Zone That Was Listed Twice
+
+A Keeper Stone and a LetItGrow Scarecrow farm shared one zone on a live server. Both mods keep a site
+loaded the same way - by handing the game's object streamer that zone's objects from a hook on the same
+method - and neither knew the other had already done it. The streamer does not check for repeats: every
+object in the zone was instantiated twice. For most things that is a ghost. For the zone's terrain
+compiler it is the end of the terrain: the second copy found "another compiler" registered, removed it
+the vanilla way, and since the keeper had made the server the owner, removing it deleted the ZDO - the
+only record of every levelled floor, raised path and cultivated bed in that zone. Three zones of one
+base, one tick.
+
+### Fixed
+
+- **The anchor never lists an object that is already listed**, whoever listed it, and sweeps the list
+  once more after every other mod has added to it.
+- **The keeper never takes ownership of a terrain compiler.** Nothing it does writes terrain, and an
+  owned compiler was the one thing that turned vanilla's clean-up into data loss.
+- **A guard under the compiler's own start-up**: a double-instantiated compiler now drops a stray
+  GameObject, not its data. A real two-compiler zone is logged loudly, with which of the pair holds data.
+- **The seal: the two keepers never hold the same ground.** Before a site visit begins, the anchor
+  asks whether LetItGrow's keeper is already holding an overlapping ring; if so, the visit is skipped
+  this round ("already there? skipping this round") and the rotation moves on. LetItGrow 0.1.3 does the
+  same in reverse. With the seal the two anchors are never in one zone at all; the guards above are
+  defence in depth behind it. Neither mod needs the other installed.
+- Minimum client version stays 1.0.2: the fix is server-side, nobody is locked out.
+
+## [1.0.6] — The Texture Was Never the Problem
+
+Two releases adjusted the Keeper Stone's texture — 1.0.4 brightened it, 1.0.5 flattened its contrast — and
+the stone still came out as a patchwork of hard-edged blue, cream and black. Both were treating a symptom.
+
+The cause was in how the stone is built: it borrows a vanilla sign's material for Valheim's own shader and
+lighting, and along with that material came the sign's **texture tiling**. A sign repeats a plank texture
+across a board; the Keeper Stone's texture is a single map fitted exactly onto its 12,000-vertex mesh. Any
+tiling at all slides every piece of that map onto the wrong part of the model — so cap-blue landed on the
+trunk, gill-cream on the caps, bark-black everywhere. Not a dark texture, not a bright one: the right
+texture in the wrong places.
+
+The tiling is now reset when the stone is built, and the mod logs what it found there. With the map back
+where it belongs, the **texture ships exactly as it was generated** — the brightness and contrast changes
+from 1.0.4 and 1.0.5 are switched off, and the stone looks like its approved render.
+
+**No version wall**, as with the last two — this is how a client draws the stone, nothing about the piece
+itself changes, so an older client simply keeps its old look.
+
+## [1.0.5] — No More Black, No More White
+
+1.0.4 raised the dark end of the Keeper Stone's texture, and in shade that worked. In daylight the same
+change made it worse the other way: lifting a texture whose colour is split between near-black patches and
+pale cream patches brightens the pale half too, and the stone went from a black lump to a white one. Same
+patchwork, opposite complaint.
+
+The real problem was never how bright the texture is — it is how far apart its two extremes sit. So the
+shipped texture is now **tone-remapped rather than brightened**: its brightness range is squeezed inward at
+both ends, and nothing on the stone is pure black or pure white any more. The black patches become dark
+stone with grain in them, the cream becomes sand, and the blue caps keep exactly the colour they were
+generated with — as before, brightness alone is adjusted and the colour is carried through untouched.
+
+Measured on the shipped texture: over half of it used to sit below a fifth brightness. That is now 4%,
+and nothing at all sits in the blown-out top fifth.
+
+**No version wall**, same as 1.0.4 — one texture inside the mod's own bundle, no change to the piece
+itself, so an older client renders the previous look and nothing breaks.
+
+## [1.0.4] — The Stone Comes Out of the Dark
+
+### 🍄 It was too dark to see, and that was measurable
+
+1.0.2 stopped the mod repainting the Keeper Stone — a borrowed tint and a borrowed speckle, both gone. It
+still looked wrong, and this release is what was actually behind it.
+
+The generated texture is simply very dark: mean luminance 29%, with **more than half of it below 20%** —
+large near-black areas sitting straight against pale cream. That reads beautifully in a studio-lit
+turntable on a white background, which is where it was signed off. In Valheim, standing in forest shade
+with half the day being night, it collapses into a black lump with a few harsh pale flecks.
+
+So the shipped texture is brightened at bake time. Not tinted — **brightened**. The colour it was
+authored with is untouched: the curve is applied to brightness alone and the red, green and blue are
+scaled together, so the caps stay exactly as blue as they were and the bark stays exactly as sand-brown.
+Only the near-black end lifts, hard, while anything already bright barely moves. The crushed shadows come
+back as shadow with detail in them, instead of flat black.
+
+Everything else about the model was checked and cleared before this was changed. The texture in the mod
+matches the artwork it was built from to within one part in 255; the relief map is nearly flat and could
+never have caused it; the texture layout has no gaps to bleed. Nothing was broken. It was just too dark
+for the game it was going into.
+
+**No version wall.** This is one texture inside the mod's own bundle. An older client resolves the stone
+perfectly and simply renders the darker version it already has.
+
+## [1.0.3] — The Terrain Storm Was Ours
+
+### 🌍 A site now waits for ground before it builds on it
+
+Since 1.1.0 this mod has carried a guard against a vanilla bug: a zone whose terrain has not arrived
+leaves its terrain compiler half-initialised, and the game then trips over it every frame, forever. The
+guard silences that. On a busy server it was silencing it **thousands of times per session** — 3,795 in
+one run here, past 10,000 in another.
+
+It turns out we were causing most of it. When the keeper visits a site it builds that site's zones one at
+a time, a few per second — but it was handing the game *every* object in the ring immediately, including
+objects belonging to zones that did not exist yet, and objects from an outer band of zones the keeper
+never builds at all. Asking the game to place a fence in a zone with no ground is exactly how that vanilla
+bug is triggered.
+
+The keeper now offers up only the zones that are genuinely ready, one by one, and no longer reaches for
+the outer band at all. Nothing is lost by waiting — an object in an unbuilt zone was never standing there
+in the first place — so this is purely a matter of asking at the right moment. The guard stays, because
+the vanilla bug is still real and other things can still trip it; it should simply have far less to do.
+
+**Server-side only.** The keeper only ever runs on the server, so this changes nothing a client does, and
+old clients are not locked out — the version floor stays where 1.0.2 put it.
+
+## [1.0.2] — One Furnace for Every Ore, and a Stone That Shows Its Own Colours
+
+### 🔥 The blast furnace takes every ore the smelter does
+
+Copper, tin, iron, silver — all of it now goes into a blast furnace, alongside the black metal and
+flametal it always took. A keeper site no longer has to stand a smelter next to a furnace just to cover
+the early ores, which matters here more than it does elsewhere: every extra piece inside a stone's ring
+is more to load, claim and settle on every single visit.
+
+The list is read off the smelter itself rather than written down, so an ore added by a game update — or
+by another mod — comes across on its own. New setting `BlastFurnaceAcceptsAllOres` (default on). It
+takes effect on world load. If you ever turn it off, empty your furnaces first: vanilla cannot name an
+ore it has no recipe for, so anything left queued is discarded rather than dropped.
+
+### 🍄 The relic wears its own texture, unaltered
+
+The Keeper Stone borrows a vanilla sign's material so it lights and weathers like a real Valheim piece —
+and it had been quietly borrowing two of the sign's decorations along with it. A colour tint was
+multiplied over the artwork, and Valheim's per-piece "value noise" — the speckle that stops a wall of
+identical planks reading as tiled — was being laid over a one-off hand-textured monument that already had
+variation of its own. Both are now cleared, and the texture itself is baked without the extra lossy
+compression pass that had been softening the bark grain and cap speckles. The stone in world is the model
+as it was made.
+
+### 🔍 Logs that say what actually happened
+
+A site that failed to settle used to report every condition as satisfied and then fail anyway — the two
+terms that were really holding it up were never printed. It now names the one that blocked it. And the
+two lines a dedicated server prints about shaders and build-menu icons now say plainly that having no
+graphics device is the expected outcome there, instead of reading like a fault in a server that is
+working perfectly.
+
+### 🔴 Server and clients move together
+
+A hard version bump, for the ore list rather than the model. Handing ore to a piece is one of the few
+places Valheim removes the item from your inventory *before* the machine confirms it wants it — so a
+newer client putting copper into a blast furnace on an older server would watch that copper leave and
+arrive nowhere. Old and new are kept apart rather than risking it. (The new look needs no bump on its own
+account: the stone's identity is unchanged, and an old client simply renders the previous texture.)
+
+## [1.0.1] — A Better-Looking Relic, and Two More Slots
+
+The stone's shape and its storage, both revisited.
+
+### 🍄 The relic, regenerated
+
+The Keeper Stone's caps used to crowd together into one dark mass at the top. The model has been
+regenerated from scratch: three broad caps now stand apart with real daylight between them, each one
+readable on its own — still the same ugly iron-bound relic it always was, just recognisably a relic and
+not a shapeless heap.
+
+### 📦 Eight slots, not six
+
+The stone's own storage grows from six slots to eight. Same container, same rules — it just holds a
+little more before you have to walk back to it.
+
+### 🧙 Haldor, Hildir and the Bog Witch stop getting buried under their own huts
+
+A vanilla race, made far more likely by the way this mod loads world away from a player. A trader finds
+the ground exactly once — whichever global snap pass fires first after she spawns — and if that pass runs
+before her zone's terrain has actually finished streaming in, she is set into the raw ground and never
+gets another chance. Every keeper visit near a trader's camp was another roll of that same dice. Fixed
+three ways: the snap itself now finishes the terrain it's about to measure against, a trader who isn't
+ready yet keeps her place in line instead of losing it, and a short watch after she loads catches the one
+case neither of those can — including a trader already buried on a world you're already playing. New
+setting `RepairSunkenTraders` (default on).
+
+### 🔴 Server and clients move together, again
+
+The relic and the slot count both touch the Keeper Stone's own prefab, so this is a hard version bump —
+the same rule that raised it for 1.1.0's fix and 1.1.2's centrepiece work. Update the server and every
+client together; an old client is refused rather than risking a stone it cannot resolve. (The trader fix
+above is pure behaviour, no prefab involved, and rides along in the same release rather than needing the
+bump on its own account.)
+
 ## [1.0.0] — The Keeper Stone
 
 The first public release.

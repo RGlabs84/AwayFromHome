@@ -356,7 +356,7 @@ namespace AwayFromHome
             try
             {
                 Scratch.Clear();
-                ZDOMan.instance.FindSectorObjects(ZoneSystem.GetZone(pos), ring, 0, Scratch);
+                ZoneCompat.FindSector(ZoneSystem.GetZone(pos), ring, 0, Scratch);
 
                 foreach (ZDO zdo in Scratch)
                 {
@@ -443,7 +443,7 @@ namespace AwayFromHome
             try
             {
                 Scratch.Clear();
-                ZDOMan.instance.FindSectorObjects(ZoneSystem.GetZone(pos), ring, 0, Scratch);
+                ZoneCompat.FindSector(ZoneSystem.GetZone(pos), ring, 0, Scratch);
                 foreach (ZDO zdo in Scratch)
                 {
                     if (zdo == null || !zdo.Persistent) continue;

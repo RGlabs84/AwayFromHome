@@ -311,13 +311,24 @@ namespace AwayFromHome
             }
         }
 
+        // Split out of IsSiteReady so the failure report can name this term too. Guarded for the same
+        // reason IsSiteReady is: it runs from a coroutine that cannot catch around a yield, and a
+        // heightmap query during teardown must not be allowed to unwind the keeper. Unknown reads as
+        // "not rebuilding", because this is only ever used to describe a failure, never to permit one.
+        private static bool TerrainStillRebuilding(Vector3 pos)
+        {
+            try { return Heightmap.HaveQueuedRebuild(pos, Configuration.settleRadius.Value); }
+            catch { return false; }
+        }
+
         private static IEnumerator HoldSite(SiteRecord site)
         {
+            // The seal: refused (and logged) when LetItGrow's keeper already holds this ground.
+            if (!ZoneAnchor.Set(site.Pos)) yield break;
             ActiveSiteId = site.Id;
             ActiveSiteLabel = site.Label;
             ActiveSiteOwner = string.IsNullOrEmpty(site.OwnerName) ? "unknown" : site.OwnerName;
             ActivePhase = "Loading";
-            ZoneAnchor.Set(site.Pos);
             bool remote = IsRemoteClient();
 
             try
@@ -328,6 +339,7 @@ namespace AwayFromHome
                 float deadline = Time.realtimeSinceStartup + Configuration.settleTimeoutSeconds.Value;
                 int settledStreak = 0;
                 int lastTotal = -1;
+                int prevTotal = -1;
                 int mark = SiteCensus.ReadMark(site.Id);
                 SiteCensus.Result census = default;
                 bool lastPollStable = false;
@@ -355,6 +367,10 @@ namespace AwayFromHome
 
                     bool ready = IsSiteReady(site.Pos, mark, lastTotal, out census);
                     lastPollStable = census.Valid && census.Total > 0 && census.Total == lastTotal;
+                    // Kept for the failure report only. lastTotal is overwritten on the very next line,
+                    // so by the time anything downstream reads it, it always equals census.Total and can
+                    // never show the movement that is the whole point of reporting it.
+                    prevTotal = lastTotal;
                     lastTotal = census.Total;
 
                     settledStreak = ready ? settledStreak + 1 : 0;
@@ -382,7 +398,20 @@ namespace AwayFromHome
                         // "did not settle" - which of the conditions was holding it up was exactly the
                         // information nobody had, and answering it from a log beats a flight out to the
                         // pen. A site skipped every rotation is a real fault and should be visible.
-                        Plugin.Log.LogWarning($"AwayFromHome: the stone at {site.Label} did not settle within {Configuration.settleTimeoutSeconds.Value:0}s ({census.Describe(mark)}); skipping this pass, will retry next rotation.");
+                        //
+                        // THE CENSUS ALONE DOES NOT ANSWER IT. IsSiteReady gates on six terms and
+                        // Describe covers four, so a site blocked on either of the other two logged as
+                        // "8 piece(s) of an expected 8, 0 not yet instantiated, zones all loaded" - every
+                        // stated term satisfied, no stated reason for the failure, and a message that
+                        // reads like a bug in the gate rather than the gate doing its job. The two
+                        // missing terms are the ones the census cannot see: whether the object count is
+                        // HOLDING STILL (anything spawning, despawning or being dropped in the ring keeps
+                        // it moving - the usual culprit, and benign), and whether the terrain still has a
+                        // queued rebuild.
+                        string blockedOn = lastPollStable
+                            ? (TerrainStillRebuilding(site.Pos) ? "terrain still has a queued rebuild" : "no single term - it never held still long enough for the streak")
+                            : $"the object count was still moving ({prevTotal} -> {census.Total})";
+                        Plugin.Log.LogWarning($"AwayFromHome: the stone at {site.Label} did not settle within {Configuration.settleTimeoutSeconds.Value:0}s ({census.Describe(mark)}; blocked on: {blockedOn}); skipping this pass, will retry next rotation.");
                     }
                     yield break; // finally below still tears the anchor down
                 }

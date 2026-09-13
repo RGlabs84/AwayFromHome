@@ -1,0 +1,9 @@
+{
+  "mode": "refine",
+  "preview_task_id": "01a03c9b-bc57-791a-906a-1abff08a03f5",
+  "enable_pbr": true,
+  "texture_resolution": "4k",
+  "remove_lighting": true,
+  "ai_model": "latest",
+  "texture_prompt": "Deep indigo blue mushroom caps with small pale cream speckled spots on top, angular Norse runes glowing pale cyan carved into pale cyan gills underneath each cap. Dark weathered bark stalk bound with aged black iron bands and worn brown leather straps. Damp green moss and tiny blue mushrooms growing from the gnarled root base. Ancient, grim, weathered surface detail throughout."
+}

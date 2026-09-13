@@ -33,6 +33,11 @@ namespace AwayFromHome
 
         public string GetHoverName() => KeeperStone.DisplayName;
 
+        // Valheim 1.0 added this to Hoverable: extra reach added to Player.m_maxInteractDistance for
+        // this object's hover/interact raycast. 0 is what every stock piece returns and is the
+        // pre-1.0 behaviour exactly - a stone is used from touching distance, like a chest.
+        public float GetHoverOffset() => 0f;
+
         public string GetHoverText()
         {
             try

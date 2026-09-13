@@ -28,7 +28,7 @@ namespace AwayFromHome
             try
             {
                 Scratch.Clear();
-                ZDOMan.instance.FindSectorObjects(ZoneSystem.GetZone(pos), ring, 0, Scratch);
+                ZoneCompat.FindSector(ZoneSystem.GetZone(pos), ring, 0, Scratch);
 
                 var animals = new List<string>();
                 var producers = new List<string>();

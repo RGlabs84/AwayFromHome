@@ -105,7 +105,7 @@ namespace AwayFromHome
                 if (!AnyHungryNearby(range, out List<Character> hungry)) { WidenPerception(range); return; }
 
                 // A SERVING NOBODY WANTS MUST NOT BLOCK THE PEN. One-at-a-time is the right rule and it
-                // stays - it is what keeps six slots meaningful and bounds the despawn-timer exposure -
+                // stays - it is what keeps eight slots meaningful and bounds the despawn-timer exposure -
                 // but the first version treated ANY live serving as a reason to do nothing, and that
                 // deadlocks a mixed pen dead.
                 //
@@ -162,7 +162,7 @@ namespace AwayFromHome
         /// Every item name that a tameable creature near this point would eat, hungry or not.
         /// </summary>
         /// <remarks>
-        /// Exists for KeeperSupply, which shares the same six slots and must not spend the pen's food on a
+        /// Exists for KeeperSupply, which shares the same eight slots and must not spend the pen's food on a
         /// furnace. HUNGER IS DELIBERATELY NOT PART OF THE QUESTION: an animal's hunger flips every few
         /// minutes, so a reservation that tracked it would hand the lox's barley to the windmill during
         /// the exact window the lox was full and then have nothing left when it got hungry again. What is
