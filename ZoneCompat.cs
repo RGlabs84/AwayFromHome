@@ -2,8 +2,8 @@ using System.Collections.Generic;
 
 namespace AwayFromHome
 {
-    // The sector API in the shape this mod has always used, bound to Valheim 1.0.7's. What changed
-    // in 1.0 (verified against libs-Tools/1.0/DECOMPILED, build 25185596 / server 25185644):
+    // The sector API in the shape this mod has always used, bound to Valheim 1.0's. What changed
+    // in 1.0 (verified against libs-Tools/1.0/DECOMPILED):
     //
     //   * sectors are Vector2s (short x/y) - ZoneSystem.GetZone, IsZoneLoaded, PokeLocalZone,
     //     IsZoneGenerated, SpawnZone and the m_zones dictionary all key on it. Vector2i still exists

@@ -4,7 +4,7 @@
 [![Multiplayer Compatible](https://img.shields.io/badge/Multiplayer-Server--Synced-blue.svg)]()
 [![Framework](https://img.shields.io/badge/Requires-BepInEx-red.svg)]()
 [![Ownership](https://img.shields.io/badge/Mechanism-ZDO_Ownership-green.svg)]()
-[![Version](https://img.shields.io/badge/Version-1.0.0-brightgreen.svg)]()
+[![Version](https://img.shields.io/badge/Version-1.0.13-brightgreen.svg)]()
 
 > *"A farm is not its walls, Viking. A farm is whoever fills the trough while you are three fjords away."*
 
@@ -23,25 +23,25 @@ The stone is not a signpost. It is the middle of the pen. It holds eight slots o
 <details>
 <summary>📜 <b>Contents</b></summary>
 
-- [⚔️ Features](#features)
-  - [🍄 The Keeper Stone](#the-keeper-stone)
-  - [📦 Eight Slots, Like a Chest](#eight-slots-like-a-chest)
-  - [🥕 It Feeds Your Animals](#it-feeds-your-animals)
-  - [🔥 It Reloads Your Furnaces](#it-reloads-your-furnaces)
-  - [⏳ The Time an Empty Server Stole](#the-time-an-empty-server-stole)
-  - [⭕ A Leash You Can See](#a-leash-you-can-see)
-  - [🐴 A Ranch That Keeps Living](#a-ranch-that-keeps-living)
-  - [🌱 Crops Get Nothing From This Mod](#crops-get-nothing-from-this-mod)
-  - [🌐 Server-Authoritative](#server-authoritative)
-  - [👑 The Admin Panel](#the-admin-panel)
-  - [🧭 Who Does the Tending](#who-does-the-tending)
-  - [🧙 Traders Stay On Their Feet](#traders-stay-on-their-feet)
-- [🍗 Instructions](#instructions)
-- [⚙️ Configuration](#configuration)
-  - [Server-Synced (Admin Controlled)](#server-synced-admin-controlled)
-  - [Local to Your Game](#local-to-your-game)
-- [📦 Dependencies](#dependencies)
-- [🧩 Compatibility](#compatibility)
+- ⚔️ Features
+  - 🍄 The Keeper Stone
+  - 📦 Eight Slots, Like a Chest
+  - 🥕 It Feeds Your Animals
+  - 🔥 It Reloads Your Furnaces
+  - ⏳ The Time an Empty Server Stole
+  - ⭕ A Leash You Can See
+  - 🐴 A Ranch That Keeps Living
+  - 🌱 Crops Get Nothing From This Mod
+  - 🌐 Server-Authoritative
+  - 👑 The Admin Panel
+  - 🧭 Who Does the Tending
+  - 🧙 Traders Stay On Their Feet
+- 🍗 Instructions
+- ⚙️ Configuration
+  - Server-Synced (Admin Controlled)
+  - Local to Your Game
+- 📦 Dependencies
+- 🧩 Compatibility
 
 </details>
 
@@ -69,7 +69,7 @@ Look at a stone and it reports where it stands, whether the keeper is there righ
 **Cost:** 10 Mushrooms, 10 Yellow Mushrooms and 5 Surtling Cores, all recoverable when you take it down. Hammer, **Misc** tab, **no crafting station required** — deliberately, because the stone belongs at the far-flung outpost, and a workbench requirement would have meant it could only be raised where you already live.
 
 <!-- SCREENSHOT SLOT — save as shot-keeperstone.png beside this README, then delete these comment markers:
-![A Keeper Stone standing in the middle of a boar pen, leash ring drawn on the grass](shot-keeperstone.png)
+<!-- screenshot slot (no public address yet): shot-keeperstone.png - A Keeper Stone standing in the middle of a boar pen, leash ring drawn on the grass -->
 -->
 
 ### 📦 Eight Slots, Like a Chest
@@ -190,7 +190,7 @@ Press **F7** *(configurable)* for a styled window built on the same runtime-gene
 The panel is **admin-only**, and the removal is re-checked on the server against the real adminlist, never trusted from the client that asked. Regular players do not need it. They have the stone.
 
 <!-- SCREENSHOT SLOT — save as shot-adminpanel.png beside this README, then delete these comment markers:
-![The admin panel: every Keeper Stone on the server with owners, positions and Remove buttons](shot-adminpanel.png)
+<!-- screenshot slot (no public address yet): shot-adminpanel.png - The admin panel: every Keeper Stone on the server with owners, positions and Remove buttons -->
 -->
 
 A headless dedicated server has no menu to open, so there are console equivalents: `afh_list`, `afh_status`, `afh_diag`, and the admin-only `afh_admin_list` and `afh_admin_remove <index>`.
@@ -238,7 +238,7 @@ Settings live in `wubarrk.AwayFromHome.cfg`.
 | :--- | :--- |
 | `LockConfiguration` | **Default on.** Locks every setting below to the server's value for non-admins — the whole point of making this mod server-authoritative. Turn off only for local testing. |
 | `Enabled` | **Default on.** Master switch. Off makes the mod completely inert — no site is ever touched. |
-| `RepairSunkenTraders` | **Default on.** Watches Haldor, Hildir and the Bog Witch for 30 seconds after they load and puts them back on the ground if they end up buried under their own hut — see [Traders Stay On Their Feet](#traders-stay-on-their-feet). Fixes a trader already sunk on a world you're already playing, not just new ones. Only ever corrects a trader standing *below* the ground; one legitimately standing on a platform or player-built floor is never touched. |
+| `RepairSunkenTraders` | **Default on.** Watches Haldor, Hildir and the Bog Witch for 30 seconds after they load and puts them back on the ground if they end up buried under their own hut — see Traders Stay On Their Feet. Fixes a trader already sunk on a world you're already playing, not just new ones. Only ever corrects a trader standing *below* the ground; one legitimately standing on a platform or player-built floor is never touched. |
 | `BlastFurnaceAcceptsAllOres` | **Default on.** Lets a blast furnace smelt every ore the ordinary smelter takes — copper, tin, iron, silver — on top of its own black metal and flametal, so a keeper site does not have to stand both pieces just to cover the early ores. The list is read off the smelter itself rather than written down, so an ore added by a game update or by another mod comes across on its own. Takes effect on **world load**: the ore list is copied onto the prefab once, and pieces already standing in a loaded zone keep the list they were built with. Empty your furnaces before turning this back off — vanilla cannot name an ore it has no recipe for, so anything left queued is discarded rather than dropped. |
 | `AutoFeed` | **Default on.** Whether a stocked Keeper Stone puts food out for the animals around it. Valheim only advances taming and breeding while an animal is fed, so on an unattended site this is not a convenience on top of the keeper — it is the thing that lets taming actually finish. The stone places **one** real serving on the ground and replaces it once eaten, because the game's animals can only ever find food as a physical item in the world. Nothing is spent unless a kept animal inside the leash is genuinely hungry, and nothing is put out while a site is still loading. Turn off to leave feeding to you or to another mod. |
 | `RestockProduction` | **Default on.** Whether a stocked stone reloads the smelters, kilns, blast furnaces, windmills, spinning wheels and eitr refineries around it from its own eight slots. The stone walks the same path a player's hand walks — the same allowed-item check, then the game's own add-ore and add-fuel — so nothing is created and nothing skips a validation. While `AutoFeed` is on, food that animals near the stone eat is never spent this way, so a lox pen beside a windmill does not get its barley ground into flour. |
@@ -248,12 +248,13 @@ Settings live in `wubarrk.AwayFromHome.cfg`.
 | `MaxSitesPerPlayer` | `0`–`50`, default `3`. How many Keeper Stones one character may have standing. `0` = unlimited. This is the mod's real economy: one site is held at a time, so every extra stone lengthens the rotation **for everyone on the server**, and a full cycle slower than about 55 minutes starts costing furnaces production between visits. Enforced twice — the hammer refuses to place past the limit, and the server independently tends only this many per character, so an edited client config gains nothing. Over-limit stones are never destroyed; they simply go untended until an older one comes down. |
 | `AdminBypass` | **Default on.** Whether server admins are exempt from `MaxSitesPerPlayer` — an admin is the person who *sets* the economy and routinely needs stones the limit would refuse. Which stones are exempt is remembered on the stone itself, so it survives the admin logging off. Turn it off for a server where admins live under the same rule as everyone else. *(Implemented and instrumented, but not yet confirmed working on a live server — do not build a server's rules around it yet. It is also a courtesy dial, not a security boundary: `MaxSitesPerPlayer` exists to keep the rotation short, and never was anything more.)* |
 | `Ring` | `1`–`2`, default `1`. How many zones out from a stone get loaded and claimed: 1 = 3×3 zones (192 m across), which covers any sane pen or workshop. 2 = 5×5 (320 m). Capped — a wider ring is a guaranteed hitch on any hardware. |
-| `DwellSeconds` | `5`–`300`, default `180`. How long each visit holds a site after it settles. A furnace drains its whole backlog on one natural tick, so this mostly buys real progress for animals, whose taming and love-point ticks genuinely need loaded, owned wall-clock time and cannot be fast-forwarded. It is also the window in which the stone can put food out. |
-| `MinimumCycleSeconds` | `0`–`3000`, default `600`. The minimum length of a full rotation — if a lap of every site finishes sooner, the keeper waits out the difference. A **safety** dial, not a performance one. Every visit loads a site and unloads it again, re-instantiating the buildings and re-seating the animals, and each of those cycles is a chance for a creature standing against a fence to end up on the wrong side of it. Fewer, longer visits give the same loaded wall-clock time with a fraction of the churn. |
-| `StoneScanIntervalSeconds` | `10`–`600`, default `60`. How often the server re-scans the world for standing stones. Raising or destroying one triggers an immediate re-scan anyway, so this only catches changes nothing reported — a stone lost to a raid, or a world edited offline. The scan walks the whole object index, so do not set it aggressively low on a very large world. |
-| `SettleTimeoutSeconds` | Default `20`. How long the keeper waits for a site to finish streaming in before giving up on that visit and moving to the next. Nothing is lost — a timed-out site is simply retried next rotation. |
+| `DwellSeconds` | `5`–`300`, default `270`. How long each visit holds a site after it settles. A furnace drains its whole backlog on one natural tick, so this mostly buys real progress for animals, whose taming and love-point ticks genuinely need loaded, owned wall-clock time and cannot be fast-forwarded. It is also the window in which the stone can put food out. |
+| `MinimumCycleSeconds` | `0`–`3000`, default `900`. The minimum length of a full rotation — if a lap of every site finishes sooner, the keeper waits out the difference. A **safety** dial, not a performance one. Every visit loads a site and unloads it again, re-instantiating the buildings and re-seating the animals, and each of those cycles is a chance for a creature standing against a fence to end up on the wrong side of it. Fewer, longer visits give the same loaded wall-clock time with a fraction of the churn. |
+| `StoneScanIntervalSeconds` | `10`–`600`, default `300`. How often the server re-scans the world for standing stones. Raising or destroying one triggers an immediate re-scan anyway, so this only catches changes nothing reported — a stone lost to a raid, or a world edited offline. The scan walks the whole object index, so do not set it aggressively low on a very large world. |
+| `SettleTimeoutSeconds` | Default `40`. How long the keeper waits for a site to finish streaming in before giving up on that visit and moving to the next. Nothing is lost — a timed-out site is simply retried next rotation. |
 | `SettleCheckRadiusMeters` | Default `100`. Radius checked for queued terrain-mesh rebuilds when deciding a site has finished loading. |
-| `ReclaimIntervalSeconds` | Default `5`. While a site is held, how often the keeper re-scans for newly-unowned objects in range and claims them. Claims are polite: anything already owned by a real player, or by another keeper, is never touched. |
+| `MaxObjectsPerSite` | `500`–`50000`, default `10000`. **The hard guard.** Before loading a site the keeper counts the objects in its zones, straight off the server's own table — nothing is instantiated to find out — and refuses the visit if there are more than this, warning at most every 10 minutes. Every visit instantiates every object in the ring and destroys them again when it ends, several times an hour, and the engine does not hand all of that memory back: a field that had stacked up to 39,000 crops cost one server about 1 GB per visit and an out-of-memory kill a night with nobody online. The stone stays in the rotation and is re-counted every lap, so it resumes the moment the site is trimmed or the cap is raised. A normal site is one to two thousand objects; a big base is a few thousand. |
+| `ReclaimIntervalSeconds` | Default `10`. While a site is held, how often the keeper re-scans for newly-unowned objects in range and claims them. Claims are polite: anything already owned by a real player, or by another keeper, is never touched. |
 | `CreditOfflineProduction` | **Default on.** Whether smelters, kilns, blast furnaces, spinning wheels and windmills at a kept site are handed the time an empty dedicated server's frozen world clock owed them. The game's own production code then spends it under its own rules. Nothing global is touched — day and night still stand still on an empty server. Off means strictly vanilla timing, and production that stops dead whenever the server is empty. Has no effect while players are online. |
 | `AllowRemoteSites` | **Dedicated server only.** Default on. Lets clients of this server reach sites outside their own normal view range. Off means every player's AwayFromHome only reaches as far as vanilla would let them see anyway. |
 | `VerboseLogging` | Default off. Logs every settle, claim and feed step at Info level instead of just rotation summaries — the tool for diagnosing a site that never seems to settle. |
@@ -270,7 +271,7 @@ Settings live in `wubarrk.AwayFromHome.cfg`.
 
 ## 📦 Dependencies
 
-- [BepInExPack Valheim](https://valheim.thunderstore.io/package/denikson/BepInExPack_Valheim/) — `denikson-BepInExPack_Valheim-5.4.2333`
+- [BepInExPack Valheim](https://valheim.thunderstore.io/package/denikson/BepInExPack_Valheim/) — `denikson-BepInExPack_Valheim-5.4.2360`
 
 > 🛑 **On a dedicated server, this mod MUST be installed on the server as well as on clients.** It adds a new buildable object, and Valheim **permanently deletes** any object whose type it cannot resolve. A client-only install will silently destroy every Keeper Stone your players raise. Install it server-side, and keep the server and every client on the same version.
 

@@ -1,5 +1,66 @@
 # Changelog — AwayFromHome
 
+## [1.0.13] — Valheim 1.0.21 — 2026-11-01
+
+Rebuilt against Valheim 1.0.21 (network version 41) and re-verified: static reference check on both the
+client and the dedicated server, plus a headless 1.0.21 dedicated-server boot. The zone-anchor, sector,
+save and peer-info paths this mod touches were read against the 1.0.21 changes (chunked world save, the
+revisioned cheat flag, the new player-save trailer, the network-version gate) and none needed a change.
+`MinimumRequiredVersion` stays 1.0.2; nothing on the wire changed.
+
+### Changed
+
+- Website link moved to https://www.rossgilsonlabs.dev.
+- The package now declares BepInExPack_Valheim 5.4.2360.
+- The duplicate-terrain-compiler warning no longer names a pinned Valheim patch version.
+
+## [1.0.12] — Valheim 1.0.16 — 2026-09-25
+
+Rebuilt against Valheim 1.0.16 and re-verified: static reference check on both the client and the
+dedicated server, plus a headless 1.0.16 dedicated-server boot. `MinimumRequiredVersion` stays 1.0.2;
+nothing on the wire changed.
+
+### Changed
+
+- **The duplicate-terrain-compiler warning now describes Valheim 1.0.16's rule** (the game keeps
+  whichever compiler holds more terrain operations) and logs both operation counts. The same-ZDO
+  protection is unchanged.
+
+## [1.0.11] — Valheim 1.0.7
+
+Server-side only in effect; `MinimumRequiredVersion` stays 1.0.2. A 1.0.10 client joining a 1.0.11
+server logs one "unknown config entry" warning for the new setting and is otherwise unaffected.
+
+### Fixed
+
+- **A site that shrank was never tended again after a server restart.** The keeper remembers how many
+  pieces each site had at its last good visit and refuses to walk a site that reads smaller than that,
+  since "smaller" is how an un-instantiated pen looks. When a site is *genuinely* smaller - a player
+  took a pen down, or a batch of crops that counted as pieces grew out - the keeper is meant to note
+  the new size and carry on next lap. That note is written to the Keeper Stone itself, and only the
+  stone's owner may write it. The keeper takes ownership of a site only *after* a good settle, and a
+  restart hands the server a new session id, so on every visit of a fresh instance the stone still
+  belonged to a session that no longer existed: the note was refused in silence, the mark stayed
+  put, and the site failed the same check on every lap until someone stood at it. Seen live on one
+  Wonderland stone: 1,217-1,247 pieces against a remembered 1,440, "taking that as a rebuild" 52
+  times in one instance and 312 all-time, not one visit past that line. The keeper now claims the
+  stone first - from nobody or an abandoned owner only, never from a connected player, the same
+  rule every other claim in this mod follows - and the log says plainly whether the new size was
+  recorded or could not be.
+
+### Added
+
+- **`MaxObjectsPerSite`** (default `10000`, range 500-50000, server-locked). Before loading a site the
+  keeper counts the objects in its zones straight off the server's own table - nothing is
+  instantiated to find out - and refuses the visit if there are more than this, warning at most
+  every 10 minutes and re-counting every lap so the site resumes as soon as it is trimmed or the
+  cap is raised. Every visit instantiates every object in the ring and destroys them again when it
+  ends, several times an hour, and the engine does not hand all of that memory back: a LetItGrow
+  field that had stacked up to 39,000 mushrooms cost the Wonderland server about 1 GB per visit and
+  an out-of-memory kill a night with nobody online. A Keeper Stone's ring is one to two thousand
+  objects today; this is the guard for the 20,000-piece base nobody has built yet. The same cap ships
+  in LetItGrow 0.2.8. Full account: `libs-Tools/IMPLEMENTATIONS/ZoneAnchor.md`, addendum 2026-09-14.
+
 ## [1.0.10] — Valheim 1.0.7
 
 ### Fixed

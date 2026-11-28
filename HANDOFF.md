@@ -1,5 +1,35 @@
 # Away From Home — handoff, 2026-08-15 (v1.1.2)
 
+> **2026-09-14 — 1.0.11, THE LIVE RELEASE (built, 0 warnings; refchecked client + server, 6720 refs / 30
+> targets OK; hex-folded to `HexiumDist/AwayFromHome-v1.0.11.zip`; Rohan published it to hexium.gg the same
+> afternoon — confirmed via the read API: `latest_version` 1.0.11, created 16:14 UTC, changelog non-null —
+> and was putting it on the Wonderland server "shortly" as this session closed. NOT git-committed as of the
+> wrap; nothing was smoke-booted on the testbed — refcheck + the live server are the verification.)**
+> Two things, both out of the Wonderland OOM investigation that valheimserver-76 and let-it-grow-4b ran
+> on 09-13/14 (cause: one LetItGrow farm at 39k stacked crops, ~1 GB RSS per keeper visit; LetItGrow
+> 0.2.8 closes it). (1) **The object cap**, ported from LetItGrow 0.2.8 per `ZoneAnchor.md` addendum
+> 2026-09-14: `SiteCensus.CountRingObjects` (the census's own `FindSectorObjects`, ring 0 distant, no
+> zone loaded) and `KeeperManager.UnderObjectCap` run BEFORE `ZoneAnchor.Set`; over `MaxObjectsPerSite`
+> (new synced entry, "2 - Rotation", default 10,000, range 500-50,000) the lap is refused, warned per
+> site at most every 10 min, re-counted every lap. (2) **A real bug found while reading the peer's
+> log**: the (1301,-1549) stone logged "fully loaded but smaller than it was (1217..1247 of an expected
+> 1440) - taking that as a rebuild" 52x this instance / 312 all-time. The rebuild path's
+> `SiteCensus.WriteMark` runs BEFORE the claim pass and refuses unless this session owns the stone; the
+> anchor never moves the reference position so vanilla never hands ownership over, and every restart
+> mints a new session id - so on a fresh instance the write was a silent no-op on every visit, the mark
+> stayed 1440, and the site never settled, never claimed, never fed. Fix: `OwnershipClaim.ClaimStone`
+> (one ZDO, same abandoned-owner rule as `ClaimPass`, safe pre-settle - the stone is static) runs first,
+> `WriteMark` now returns bool, and the log says whether the size was recorded or not. `CurrentVersion`
+> 1.0.11, minimum stays 1.0.2 (the new entry is keeper-only; a 1.0.10 client logs ServerSync's
+> "unknown config entry" once). Also corrected five README defaults left stale since 1.0.8 (dwell 270,
+> cycle 900, scan 300, settle 40, reclaim 10). **How the 1440 got there, settled the same afternoon by
+> valheimserver-76's census pull:** it is a stale first mark from before 09-06 (the first census line in
+> the log), the base was remodelled by players on 09-06 (piece count moved only while players were
+> online: 1247 -> 1211..1230 -> 1202 -> 1217 -> 1244 -> 1237, every step inside a connection window or
+> the 09-12 maintenance day), and at an unattended site the piece count NEVER moves - only "objects total"
+> wanders by +1..+7, non-persistent spawns at zone load. No crops within 130 zones. So that stone has been
+> untended since at least 09-06 00:42: ~313 visits, every one "taking that as a rebuild".
+
 > **2026-09-12 — 1.0.10, THE LIVE RELEASE (hammer-menu fix, found via LetItGrow coordination; built, 0
 > errors; hex-folded to `HexiumDist/AwayFromHome-v1.0.10.zip`; Rohan is publishing it to hexium.gg).**
 > This is the current shipping version. DLL also staged at `HexiumDist/plugins/AwayFromHome.dll` for the

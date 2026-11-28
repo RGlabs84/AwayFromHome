@@ -65,6 +65,44 @@ namespace AwayFromHome
             return true;
         }
 
+        // THE ONE CLAIM ALLOWED BEFORE A SETTLE, and only for the stone. The stone's ZDO carries the
+        // site's piece-count mark, and SiteCensus.WriteMark refuses to write it unless this session owns
+        // the stone - correctly, since the same ZDO holds the feed store's inventory and writing under a
+        // live owner's revisions can cost a player their food. The claim pass normally supplies that
+        // ownership, but it runs only AFTER a good settle, and the one write that has to happen on a
+        // FAILED settle (a site that shrank past its mark, KeeperManager's rebuild path) therefore ran
+        // against whoever owned the stone last. On a fresh server instance that is a session id that no
+        // longer exists: the write silently did nothing, the mark stayed where it was, and the site
+        // failed the same way on every visit until someone happened to stand there. Observed live on
+        // Wonderland, 2026-09-14: one stone at 1,217-1,247 pieces against a remembered 1,440, "taking
+        // that as a rebuild" 52 times in one instance and 312 all-time - never once tended.
+        //
+        // Same rule as ClaimPass, applied to one ZDO: taken only from nobody (no owner, or an owner that
+        // is not connected), never from a live player. Safe before the settle because the stone is a
+        // static piece - the falling-Rigidbody hazard above does not apply to it - and because by the
+        // time the rebuild path runs, the site is fully instantiated anyway. True when the stone is ours
+        // afterwards, whether it already was or was just taken.
+        public static bool ClaimStone(ZDOID siteId)
+        {
+            if (ZDOMan.instance == null) return false;
+            try
+            {
+                ZDO stone = ZDOMan.instance.GetZDO(siteId);
+                if (stone == null || !stone.IsValid()) return false;
+
+                long myId = ZDOMan.GetSessionID();
+                if (stone.GetOwner() == myId) return true;
+                if (stone.HasOwner() && !IsAbandoned(stone.GetOwner(), myId)) return false;
+                stone.SetOwner(myId);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogError($"AwayFromHome: claiming a Keeper Stone failed (non-fatal). Reason: {ex}");
+                return false;
+            }
+        }
+
         // Hard rule, not a tuning choice: an owned Rigidbody on terrain that has not finished building
         // falls through the world, and ZSyncTransform writes the owner's transform into the ZDO every
         // frame - it SAVES ITSELF FALLING. Never call this before the site has settled.

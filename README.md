@@ -457,10 +457,15 @@ admin-only `afh_admin_list` and `afh_admin_remove <index>`.
    as a backstop), then publishes the list to clients as a ServerSync blob.
 2. `AdminSites.Refresh` stamps the admin flag on sites whose owner is connected, then `ApplyPerPlayerCap`
    trims the list to `MaxSitesPerPlayer` per character.
-3. The keeper rotates through those sites one at a time: it anchors the zones, holds every kept animal
-   still (`LivestockPin.HoldStill`) while they stream in, and waits for the site to genuinely settle —
-   which since 1.1.1 means **counting the pieces the player built** against the stone's own high-water
-   mark, not merely asking the local `ZDOMan` about its own contents.
+3. The keeper rotates through those sites one at a time: it **counts the ring off the ZDO table first**
+   and refuses the lap if it is over `MaxObjectsPerSite` (1.0.11), then anchors the zones, holds every
+   kept animal still (`LivestockPin.HoldStill`) while they stream in, and waits for the site to genuinely
+   settle — which since 1.1.1 means **counting the pieces the player built** against the stone's own
+   high-water mark, not merely asking the local `ZDOMan` about its own contents. A site that is fully
+   built but *smaller* than the mark is taken as a rebuild: the keeper claims the stone (from nobody or
+   an abandoned owner only) and records the new size, so the next lap tends it. Before 1.0.11 that
+   record was refused in silence whenever the stone still carried a dead session's owner id - which
+   after a restart is always - and such a site was never tended again.
 4. On settle it snapshots the pen (`LivestockPin.Snapshot`, which caches the stone position and leash once
    per visit), releases the animals, credits production (`ProductionCatchUp`), and holds the site for
    `DwellSeconds`, re-claiming newly-unowned ZDOs every `ReclaimIntervalSeconds` and enforcing the leash
@@ -714,14 +719,18 @@ both reimplement the arithmetic from the ZDO instead.
 - **Ring** - how many zones out from a stone get loaded/claimed (1 = 3x3 zones/192m, plenty for any pen or
   workshop; 2 = 5x5/320m).
 - **StoneScanIntervalSeconds** - backstop re-scan cadence. Place/destroy already triggers one immediately.
-- **DwellSeconds** - how long each visit holds a site (default 180). Smelters drain their backlog on one
+- **DwellSeconds** - how long each visit holds a site (default 270 since 1.0.8). Smelters drain their backlog on one
   natural tick, so this mostly buys real progress for animals - and, since 1.1.2, the window in which the
   stone can actually serve food.
-- **MinimumCycleSeconds** - minimum length of a full rotation (default 600). Fewer, longer visits: every
+- **MinimumCycleSeconds** - minimum length of a full rotation (default 900 since 1.0.8). Fewer, longer visits: every
   load/unload cycle re-instantiates a site and re-seats its creatures, which is how penned animals drift.
 - **SettleTimeoutSeconds** - how long to wait for a site to finish streaming in before skipping it for
   this rotation (retried next time, nothing lost).
 - **SettleCheckRadiusMeters** - radius checked for queued terrain-mesh rebuilds (default 100).
+- **MaxObjectsPerSite** *(new in 1.0.11)* - the hard guard on the size of a visit (default 10000, range
+  500-50000). The ring is counted off the ZDO table before the anchor is set, and a site over the cap is
+  refused for the lap (warning at most every 10 minutes, re-counted every lap). Ported from LetItGrow
+  0.2.8; see `libs-Tools/IMPLEMENTATIONS/ZoneAnchor.md`, addendum 2026-09-14.
 - **ReclaimIntervalSeconds** - how often a held site is re-scanned for newly-unowned objects.
 - **CreditOfflineProduction** - whether production machines are handed the time a frozen server clock owed
   them. Default true; off is strictly vanilla timing.
@@ -751,7 +760,7 @@ runtime, precisely so this pipeline did not have to grow.
 
 ```
 "C:\Program Files\Unity 6000.0.61f1\Editor\Unity.exe" -batchmode -quit ^
-  -projectPath C:\WubarrkCODING\AwayFromHome\Unity ^
+  -projectPath C:\WubarrkCODING\ValheimMods\AwayFromHome\Unity ^
   -executeMethod KeeperStoneBundleBuilder.BuildKit -logFile build.log
 ```
 

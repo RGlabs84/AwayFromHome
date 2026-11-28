@@ -24,6 +24,10 @@ namespace AwayFromHome
         private static float _lastCycleWarnAt = float.NegativeInfinity;
         private static bool _saidStandingDown;
         private static float _lastCapWarnAt = float.NegativeInfinity;
+        // Per site, not one float for all of them: two over-cap stones should each be named, not the
+        // first one silencing the second for ten minutes.
+        private static readonly Dictionary<ZDOID, float> ObjectCapWarnedAt = new Dictionary<ZDOID, float>();
+        private const float ObjectCapWarnInterval = 600f;
 
         public static ZDOID ActiveSiteId { get; private set; } = ZDOID.None;
         public static string ActiveSiteLabel { get; private set; }
@@ -51,6 +55,7 @@ namespace AwayFromHome
                 _routine = null;
             }
             TearDownActiveSite();
+            ObjectCapWarnedAt.Clear();
             Plugin.Log.LogInfo("AwayFromHome: keeper stopped.");
         }
 
@@ -321,8 +326,49 @@ namespace AwayFromHome
             catch { return false; }
         }
 
+        // THE HARD GUARD ON THE SIZE OF A VISIT, ported from LetItGrow 0.2.8 (libs-Tools/IMPLEMENTATIONS/
+        // ZoneAnchor.md, addendum 2026-09-14). Holding a site instantiates EVERY object in its ring and
+        // destroys them all again when the visit ends, and Unity does not hand all of that memory back -
+        // what it retains per instantiate/destroy cycle is still unpinned (the 2026-09-05 audit), but the
+        // lever is the volume of churn, and the ring is otherwise fed blind. One LetItGrow farm at 39,354
+        // stacked mushrooms cost the Wonderland server ~1 GB of RSS per visit and an OOM kill a night with
+        // nobody online. A Keeper Stone's ring is ~1,400 objects today, and nothing stops a player raising
+        // a 20,000-piece base around one - at which point this keeper would pay the same bill.
+        //
+        // So the ring is COUNTED before anything is loaded - straight off the ZDO table, the same
+        // FindSectorObjects call the census makes, nothing instantiated - and a site over the cap is
+        // refused. It stays in the rotation and is re-counted every lap, so it resumes the moment the
+        // site is trimmed or the cap raised. A count that could not be taken (-1) tends as before rather
+        // than refusing blind: the cap is a guard against a known cost, not a reason to stop working when
+        // the question cannot be asked.
+        private static bool UnderObjectCap(SiteRecord site, out int objects)
+        {
+            objects = SiteCensus.CountRingObjects(site.Pos, ZoneAnchor.Ring);
+            int cap = Configuration.maxObjectsPerSite.Value;
+            if (objects <= cap)
+            {
+                ObjectCapWarnedAt.Remove(site.Id);
+                return true;
+            }
+
+            float now = Time.realtimeSinceStartup;
+            if (!ObjectCapWarnedAt.TryGetValue(site.Id, out float warnedAt) || now - warnedAt >= ObjectCapWarnInterval)
+            {
+                ObjectCapWarnedAt[site.Id] = now;
+                float lapSeconds = Mathf.Max(Configuration.minimumCycleSeconds.Value, 60f);
+                Plugin.Log.LogWarning(
+                    $"AwayFromHome: NOT tending the stone at {site.Label} - its zones hold {objects} objects (cap {cap}, MaxObjectsPerSite). " +
+                    $"Tending it would instantiate all of them ~{Mathf.RoundToInt(3600f / lapSeconds)}x/hour and the server cannot afford that. " +
+                    "Trim the site (or, if a LetItGrow field stacked up inside this ring, 'letitgrow purge' it as an admin standing there) or raise the cap; it is re-counted every lap. Reported at most every 10 minutes.");
+            }
+            return false;
+        }
+
         private static IEnumerator HoldSite(SiteRecord site)
         {
+            // Before the anchor, not after: the count is the reason NOT to set it.
+            if (!UnderObjectCap(site, out _)) yield break;
+
             // The seal: refused (and logged) when LetItGrow's keeper already holds this ground.
             if (!ZoneAnchor.Set(site.Pos)) yield break;
             ActiveSiteId = site.Id;
@@ -387,10 +433,24 @@ namespace AwayFromHome
                     // the only failing term is that there is less here than the mark remembers. That is
                     // a player having taken a pen down, and refusing to tend the site forever over it
                     // would be the mark outliving the build it was describing. Costs one wasted visit.
+                    //
+                    // The stone has to be OURS before the mark can be written, and here - before the claim
+                    // pass, which only a good settle reaches - it usually is not. Until 1.0.11 this write
+                    // was made unconditionally and WriteMark refused it in silence whenever the stone's
+                    // owner was not this session, which after a server restart is every stone (the
+                    // session id is new, every old owner id is dead): the mark stayed put, the next visit
+                    // failed the same term, and a site that had merely shrunk was never tended again in
+                    // that instance. Wonderland, 2026-09-14: 52 "taking that as a rebuild" lines in one
+                    // instance, 312 all-time, one stone, zero visits that got past this point. So the
+                    // stone is claimed first - from nobody or an abandoned owner only, same rule as the
+                    // claim pass - and the log says which of the two things actually happened.
                     if (census.Valid && lastPollStable && census.ZonesLoaded && census.Unbuilt == 0 && !census.MeetsMark(mark))
                     {
-                        Plugin.Log.LogInfo($"AwayFromHome: the stone at {site.Label} is fully loaded but smaller than it was ({census.Describe(mark)}) - taking that as a rebuild and remembering the new size.");
-                        SiteCensus.WriteMark(site.Id, census.Pieces);
+                        bool recorded = OwnershipClaim.ClaimStone(site.Id) && SiteCensus.WriteMark(site.Id, census.Pieces);
+                        if (recorded)
+                            Plugin.Log.LogInfo($"AwayFromHome: the stone at {site.Label} is fully loaded but smaller than it was ({census.Describe(mark)}) - taking that as a rebuild and remembering the new size.");
+                        else
+                            Plugin.Log.LogWarning($"AwayFromHome: the stone at {site.Label} is fully loaded but smaller than it was ({census.Describe(mark)}) - taking that as a rebuild, but the new size could NOT be recorded (most likely the stone is owned by a connected player); it will be tried again next rotation.");
                     }
                     else
                     {

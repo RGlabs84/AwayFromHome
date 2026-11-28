@@ -56,19 +56,43 @@ namespace AwayFromHome
         private static int _suppressed;
         private static float _lastReportAt = float.NegativeInfinity;
 
-        // Under vanilla Awake's duplicate reconciliation. Vanilla resolves "two compilers in one
-        // zone" by ZNetScene.Destroy()ing the one already registered - and that destroys its ZDO
-        // when this machine owns it. Correct for the case vanilla wrote it for (a client's
-        // placeholder superseded by the real one from the server); catastrophic when ZNetScene has
-        // instantiated ONE ZDO TWICE, because the "other" compiler is then a second GameObject
-        // around the SAME ZDO and destroying it destroys the zone's only terrain data. ZoneAnchor
-        // now prevents the double listing that caused that on 04 Sep; this makes a double
-        // instantiation from any source cost one stray GameObject instead.
+        // How many terrain operations a compiler ZDO holds - the header TerrainComp.Load reads into m_operations.
+        private static int TerrainOps(ZDO zdo)
+        {
+            byte[] data = zdo != null ? zdo.GetByteArray(ZDOVars.s_TCData) : null;
+            if (data == null) return 0;
+            ZPackage pkg = new ZPackage(Utils.Decompress(data));
+            pkg.ReadInt();          // format version
+            return pkg.ReadInt();   // operations
+        }
+
+        // Under vanilla's duplicate reconciliation. Awake no longer destroys the compiler already
+        // registered in the zone; since Valheim 1.0 it only adds both to a pending-duplicates
+        // set there. The actual clean-up happens a frame later, in the ARRIVING compiler's own
+        // Start, which sorts every pending duplicate (globally, not just this zone) by its
+        // operation count and destroys all but the one with the most - a tie goes to the later
+        // arrival. That destroy still goes through ZNetScene.Destroy(), which also destroys the
+        // loser's ZDO when this machine owns it (claiming it first if nobody does) - correct for
+        // the case vanilla wrote it for (a client's placeholder superseded by the real one from the
+        // server); catastrophic when ZNetScene has instantiated ONE ZDO TWICE, because the "other"
+        // compiler is then a second GameObject around the SAME ZDO and losing that tie destroys the
+        // zone's only terrain data. ZoneAnchor now prevents the double listing that caused that on
+        // 04 Sep; this makes a double instantiation from any source cost one stray GameObject
+        // instead.
         //
-        // Same-ZDO case: detach the stale first instance (write m_zdo directly - ResetZDO() would
-        // also flip zdo.Created to false and ZNetScene would instantiate it a third time next
-        // frame) so vanilla's Destroy sees no ZDO and only destroys the GameObject.
-        // Different-ZDO case: vanilla's choice stands, but what is at stake is logged loudly.
+        // Same-ZDO case: detach the stale first instance immediately, in Awake (write m_zdo
+        // directly - ResetZDO() would also flip zdo.Created to false and ZNetScene would
+        // instantiate it a third time next frame), rather than waiting for vanilla's own Start-time
+        // clean-up. The detached instance is inert for the frame it spends waiting for that
+        // clean-up to run: Update only calls CheckLoad while m_nview.IsValid(), which is false once
+        // m_zdo is null. Both instances read the same ZDO, so their operation counts tie and
+        // vanilla's sort keeps the later arrival - the one this guard did NOT detach - so the
+        // outcome is unchanged: vanilla's Destroy sees no ZDO on the loser and only removes a
+        // GameObject.
+        // Different-ZDO case: vanilla's choice stands, but which of the two it keeps now depends on
+        // their operation counts, not simply which was registered first - so the warning reads both
+        // ZDOs' operation counts and reports which one is about to lose and whether that loser's
+        // ZDO goes with it.
         [HarmonyPatch(typeof(TerrainComp), "Awake")]
         [HarmonyPrefix]
         [HarmonyPriority(Priority.First)]
@@ -97,9 +121,19 @@ namespace AwayFromHome
 
                 bool existingHasData = existingZdo != null && existingZdo.GetByteArray(ZDOVars.s_TCData) != null;
                 bool incomingHasData = zdo.GetByteArray(ZDOVars.s_TCData) != null;
-                bool existingOwnedHere = existingZdo != null && existingZdo.IsOwner();
+                int existingOps = TerrainOps(existingZdo);
+                int incomingOps = TerrainOps(zdo);
+                bool existingLoses = existingOps <= incomingOps;
+                ZDO loserZdo = existingLoses ? existingZdo : zdo;
+                bool loserHasOwner = loserZdo != null && loserZdo.HasOwner();
+                bool loserOwnedHere = loserZdo != null && loserZdo.IsOwner();
+                bool loserZdoDies = !loserHasOwner || loserOwnedHere;
                 Plugin.Log.LogWarning(
-                    $"AwayFromHome: two different terrain compiler ZDOs in the zone at {__instance.transform.position}. Vanilla is about to remove the registered one: {(existingZdo != null ? existingZdo.m_uid.ToString() : "?")} (has terrain data: {existingHasData}, owned by this machine: {existingOwnedHere}{(existingOwnedHere ? " - ITS ZDO WILL BE DESTROYED" : " - ZDO survives")}) in favour of {zdo.m_uid} (has terrain data: {incomingHasData}).");
+                    $"AwayFromHome: two different terrain compiler ZDOs in the zone at {__instance.transform.position}. " +
+                    $"Registered: {(existingZdo != null ? existingZdo.m_uid.ToString() : "?")} (has terrain data: {existingHasData}, {existingOps} operations). " +
+                    $"Arriving: {zdo.m_uid} (has terrain data: {incomingHasData}, {incomingOps} operations). " +
+                    $"Valheim 1.0 keeps whichever holds more operations (a tie favours the arriving one), so vanilla will destroy {(existingLoses ? "the registered one" : "the arriving one")}" +
+                    $"{(loserZdoDies ? " - ITS ZDO WILL BE DESTROYED" : " - ZDO survives (owned by another peer; only this machine's GameObject is removed)")}.");
             }
             catch (Exception ex)
             {

@@ -111,6 +111,32 @@ namespace AwayFromHome
             return piece;
         }
 
+        /// <summary>
+        /// How many objects an anchor at <paramref name="pos"/> would feed to ZNetScene: every ZDO in the
+        /// square ring, straight off the server's own table. A count, nothing instantiated - this is what
+        /// the keeper's object cap is judged on BEFORE a zone is force-loaded. -1 when it cannot be taken.
+        /// </summary>
+        // The same FindSectorObjects call Take makes, on its own so the cap can ask the question with no
+        // zone loaded: Take's other terms (instances, IsZoneLoaded) are meaningless before the anchor is
+        // set, and the whole point of the cap is to decide whether to set it.
+        public static int CountRingObjects(Vector3 pos, int ring)
+        {
+            if (ZDOMan.instance == null || ZoneSystem.instance == null) return -1;
+            try
+            {
+                Scratch.Clear();
+                ZoneCompat.FindSector(ZoneSystem.GetZone(pos), ring, 0, Scratch);
+                int count = Scratch.Count;
+                Scratch.Clear();
+                return count;
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogError($"AwayFromHome: counting the objects at a site failed (non-fatal, treated as unknown). Reason: {ex}");
+                return -1;
+            }
+        }
+
         /// <summary>One pass over the anchored ring: what is here, what is built, and are the zones up.</summary>
         public static Result Take(Vector3 pos, int ring)
         {
@@ -185,16 +211,18 @@ namespace AwayFromHome
         /// <summary>
         /// Records what was actually there. Written after EVERY good settle, not only when it grows, so
         /// a pen a player genuinely dismantled corrects itself on the next visit instead of failing its
-        /// mark forever.
+        /// mark forever. Returns whether the stone now carries this count - false when the write could
+        /// not be made, so a caller that depends on it (the rebuild path in KeeperManager) can say so
+        /// instead of reporting a write that silently never happened.
         /// </summary>
-        public static void WriteMark(ZDOID siteId, int pieces)
+        public static bool WriteMark(ZDOID siteId, int pieces)
         {
-            if (pieces <= 0) return;
+            if (pieces <= 0) return false;
             try
             {
                 ZDO stone = ZDOMan.instance?.GetZDO(siteId);
-                if (stone == null || !stone.IsValid()) return;
-                if (stone.GetInt(PiecesKey, 0) == pieces) return;   // no revision bump for no change
+                if (stone == null || !stone.IsValid()) return false;
+                if (stone.GetInt(PiecesKey, 0) == pieces) return true;   // no revision bump for no change
 
                 // ONLY THE OWNER WRITES, and that is load-bearing rather than tidy: the stone's ZDO also
                 // carries the feed store's whole inventory under s_items, and Container tracks changes by
@@ -203,13 +231,22 @@ namespace AwayFromHome
                 // discard an inventory write - i.e. eat a player's food to record a piece count. Skipping
                 // costs nothing: the keeper owns every stone it is actually tending, and a mark it misses
                 // because a player was standing there is simply written on the next visit.
-                if (stone.GetOwner() != ZDOMan.GetSessionID()) return;
+                //
+                // "On the next visit" holds only where the keeper is going to own the stone by then - i.e.
+                // after a good settle, whose claim pass takes it. A write attempted BEFORE the claim has
+                // no such guarantee, and after a server restart it has the opposite: every ZDO the old
+                // session owned is stamped with a session id that no longer exists, so this test fails
+                // on every visit of the new instance. The caller has to claim the stone first (see
+                // OwnershipClaim.ClaimStone) - this method only refuses, it never takes.
+                if (stone.GetOwner() != ZDOMan.GetSessionID()) return false;
 
                 stone.Set(PiecesKey, pieces);
+                return true;
             }
             catch (Exception ex)
             {
                 Plugin.Log.LogError($"AwayFromHome: recording a site's piece count failed (non-fatal). Reason: {ex}");
+                return false;
             }
         }
     }

@@ -142,7 +142,7 @@ namespace AwayFromHome
         // ONLY FROM ZONES THAT ARE ACTUALLY LOADED, AND THIS IS WHAT WAS CAUSING THE TERRAIN STORM.
         //
         // This used to hand over `FindSectorObjects(anchorZone, Ring, m_activeDistantArea, ...)` (the pre-1.0
-        // ZoneSystem field - on 1.0.7 it is ZoneCompat.ActiveDistantArea, the far simulation distance), which is
+        // ZoneSystem field - on Valheim 1.0 it is ZoneCompat.ActiveDistantArea, the far simulation distance), which is
         // wrong here in two compounding ways, and `TerrainCompGuard` has been suppressing the consequences
         // ever since - 3,795 null-dereferences in one run on this rig, past 10,000 in another. The guard
         // was treating the symptom of a wound this method was inflicting.
@@ -196,14 +196,15 @@ namespace AwayFromHome
                 // NEVER LIST A ZDO THAT IS ALREADY IN THE LIST. ZNetScene.CreateObjectsSorted copies
                 // every not-yet-Created ZDO out of this list and instantiates each entry without
                 // re-checking Created in between, so a ZDO listed twice becomes two GameObjects
-                // around one ZDO. For the zone's TerrainComp that is fatal: the second copy's Awake
-                // finds the first registered, logs "Found another terrain compiler in this area,
-                // removing it" and ZNetScene.Destroy()s it - and because OwnershipClaim made this
-                // server the owner, that DESTROYS THE ZDO, the zone's only terrain record. On the
-                // Wonderland server on 04 Sep a Keeper Stone and a LetItGrow Scarecrow farm shared
-                // a zone; both mods appended it from their own prefix on this method, and three
-                // zones of that base lost every terrain edit in one tick. Append only what is not
-                // already present (whoever put it there), and sweep once more at Priority.Last.
+                // around one ZDO. For the zone's TerrainComp that is fatal: duplicates sharing one
+                // ZDO tie on operation count, and vanilla's tie-break keeps the later arrival, so
+                // the first-registered copy is the one destroyed (at the second copy's Start, see
+                // TerrainCompGuard) - and because OwnershipClaim made this server the owner, that
+                // DESTROYS THE ZDO, the zone's only terrain record. On the Wonderland server on 04
+                // Sep a Keeper Stone and a LetItGrow Scarecrow farm shared a zone; both mods appended
+                // it from their own prefix on this method, and three zones of that base lost every
+                // terrain edit in one tick. Append only what is not already present (whoever put it
+                // there), and sweep once more at Priority.Last.
                 Seen.Clear();
                 for (int i = 0; i < currentNearObjects.Count; i++)
                 {

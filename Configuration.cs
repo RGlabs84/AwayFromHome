@@ -54,7 +54,16 @@ namespace AwayFromHome
             // hammer menu lists it under a tab. A Piece field read locally by the build-menu UI, not
             // part of the prefab hash and never synced - an old client just keeps sorting it wherever
             // the donor's tags put it.
-            CurrentVersion = "1.0.10",
+            // 1.0.11 moves CurrentVersion only. MaxObjectsPerSite is a new synced entry, but it is read by
+            // the keeper alone and the keeper only runs on the server; a 1.0.10 client receiving it logs
+            // ServerSync's "Received unknown config entry" warning once and carries on. The mark-write fix
+            // is server-side ownership handling, nothing on the wire.
+            // 1.0.12 moves CurrentVersion only: rebuilt for Valheim 1.0, and the duplicate-terrain-
+            // compiler warning text changed to describe the game's new tie-break rule. Both are log-only;
+            // nothing on the wire changed.
+            // 1.0.13 moves CurrentVersion only: rebuilt for Valheim 1.0 (network version 41). Nothing on the
+            // wire changed.
+            CurrentVersion = "1.0.13",
             MinimumRequiredVersion = "1.0.2"
         };
 
@@ -69,6 +78,7 @@ namespace AwayFromHome
         public static ConfigEntry<float> minimumCycleSeconds;
         public static ConfigEntry<float> settleTimeoutSeconds;
         public static ConfigEntry<float> settleRadius;
+        public static ConfigEntry<int> maxObjectsPerSite;
         public static ConfigEntry<float> claimIntervalSeconds;
         public static ConfigEntry<int> maxSitesPerPlayer;
         public static ConfigEntry<bool> adminBypass;
@@ -148,6 +158,15 @@ namespace AwayFromHome
             settleRadius = config.Bind("2 - Rotation", "SettleCheckRadiusMeters", 100f,
                 "Radius, in metres, checked for queued terrain-mesh rebuilds when deciding a site has finished loading. Matches the anchor's own settle test.");
             configSync.AddConfigEntry(settleRadius);
+
+            // 10000, the same cap LetItGrow 0.2.8 ships, for the same reason: see KeeperManager.UnderObjectCap
+            // and libs-Tools/IMPLEMENTATIONS/ZoneAnchor.md, addendum 2026-09-14. A Keeper Stone's ring is
+            // ~1,400 objects on the live server today; the cap is there for the base nobody has built yet.
+            maxObjectsPerSite = config.Bind("2 - Rotation", "MaxObjectsPerSite", 10000,
+                new ConfigDescription(
+                    "THE HARD GUARD. Before loading a site the keeper counts the objects in its zones (every ZDO in the ring, read from the server's own table - nothing is instantiated to find out). Above this many, the visit is REFUSED and a warning is logged at most every 10 minutes: a visit instantiates every one of those objects and destroys them again when it ends, several times an hour, and Unity does not hand all of that memory back (a 39,000-object field cost the Wonderland server about 1 GB per visit and an out-of-memory kill a night, with nobody online). The stone stays in the rotation and is re-counted every lap, so it resumes the moment the site is trimmed or this cap is raised. A normal site is one to two thousand objects; a big base is a few thousand. [Range: 500 - 50000]",
+                    new AcceptableValueRange<int>(500, 50000)));
+            configSync.AddConfigEntry(maxObjectsPerSite);
 
             claimIntervalSeconds = config.Bind("2 - Rotation", "ReclaimIntervalSeconds", 10f,
                 "While a site is held, how often (seconds) the keeper re-scans for newly-unowned ZDOs in range and claims them. Claims are polite: a ZDO already owned by a real player, or by another keeper, is never touched.");
