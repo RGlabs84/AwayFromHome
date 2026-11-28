@@ -76,7 +76,11 @@ namespace AwayFromHome
                 if (!Configuration.repairSunkenTraders.Value) break;
                 if (TryRepair(trader)) break;
             }
-            if (trader != null) Watched.Remove(trader);
+            // 1.0.15: removed unconditionally. Up to 1.0.14 this ran only while the trader was alive, so one
+            // destroyed inside its watch (the visit ending) stayed in the set for the session. Remove
+            // still finds a destroyed one: the reference is the same object, and UnityEngine.Object's
+            // hash is its cached instance id.
+            Watched.Remove(trader);
         }
 
         // Returns true when a correction was made, which ends the watch.

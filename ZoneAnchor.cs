@@ -125,7 +125,21 @@ namespace AwayFromHome
                 {
                     for (int x = center.x - ring; x <= center.x + ring; x++)
                     {
-                        if (ZoneSystem.instance.PokeLocalZone(new Vector2s(x, y))) return;
+                        Vector2s candidate = new Vector2s(x, y);
+
+                        // 1.0.15, ported from LetItGrow's copy of this file: never force first-time
+                        // generation of a zone nobody has ever visited. PokeLocalZone takes the
+                        // terrain-generating path (SpawnMode.Full) only for a zone that was NEVER
+                        // generated; that path places Locations, and Location.SpawnLocation drains the
+                        // GLOBAL SnapToGround.m_allSnappers list at the end - which can mis-snap an
+                        // unrelated trader (Haldor/Hildir/Bog Witch) anywhere in the loaded world if it
+                        // is mid-instantiation at that moment (tortalportal-30, 2026-08-26). A generated
+                        // zone takes SpawnMode.Client, which never reaches PlaceLocations. A stone's
+                        // ring is ground a player has stood on, so skipping costs this anchor nothing;
+                        // TraderRepair stays as the safety net for the other causes.
+                        if (!ZoneSystem.instance.IsZoneGenerated(candidate)) continue;
+
+                        if (ZoneSystem.instance.PokeLocalZone(candidate)) return;
                     }
                 }
             }

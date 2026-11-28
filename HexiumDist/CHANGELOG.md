@@ -1,5 +1,33 @@
 # Changelog — AwayFromHome
 
+## [1.0.15] — Valheim 1.0.31 — 2026-11-27
+
+Rebuilt against Valheim 1.0.31 (network version 42). `MinimumRequiredVersion` stays 1.0.2: nothing on the
+wire changed, so any copy from 1.0.2 up still joins any other.
+
+### Fixed
+
+- **The keeper no longer creates ground nobody has explored.** A site's ring could include a zone that had
+  never been generated, and generating one places that zone's locations, which can knock a trader
+  (Haldor, Hildir, the Bog Witch) loading elsewhere at that moment off their feet. Never-generated zones
+  are now skipped, as LetItGrow already did; the sunken-trader repair stays as the safety net.
+- **The trader watch no longer leaks.** A trader destroyed during its 30-second watch stayed in the
+  watch list for the rest of the session.
+
+### Changed
+
+- The package ships `AwayFromHome.pdb`, matching the DLL, with no home-folder paths.
+- The store page moved to the rune-forged layout (README schema v3.1); its numbers are generated from
+  the code. It now names the `Trader.Start` and `SnapToGround` patches, and says that finished bars on
+  the ground need a base nearby to survive an hour unattended.
+
+## [1.0.14] — One Page for Every Store — 2026-11-12
+
+### Changed
+
+- The store page was rewritten in the new layout and is now the same on every store; the website link now goes to https://ravenirongames.com/.
+- No change to the mod: `AwayFromHome.dll` is the same file as in 1.0.13.
+
 ## [1.0.13] — Valheim 1.0.21 — 2026-11-01
 
 Rebuilt against Valheim 1.0.21 (network version 41) and re-verified: static reference check on both the

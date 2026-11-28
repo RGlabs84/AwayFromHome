@@ -63,7 +63,10 @@ namespace AwayFromHome
             // nothing on the wire changed.
             // 1.0.13 moves CurrentVersion only: rebuilt for Valheim 1.0 (network version 41). Nothing on the
             // wire changed.
-            CurrentVersion = "1.0.13",
+            // 1.0.14 was a store-page-only release (same DLL as 1.0.13). 1.0.15 moves CurrentVersion only:
+            // rebuilt for Valheim 1.0.31 (network version 42), the zone anchor no longer generates
+            // never-visited zones, and a trader watch-list leak is closed. Nothing on the wire changed.
+            CurrentVersion = "1.0.15",
             MinimumRequiredVersion = "1.0.2"
         };
 
