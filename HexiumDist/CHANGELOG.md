@@ -1,5 +1,16 @@
 # Changelog — AwayFromHome
 
+## [1.0.16] — DvergrAllies Workers — UNRELEASED
+
+### Changed
+
+- **DvergrAllies workers can work at a kept site.** A tamed Dvergr that DvergrAllies 1.1.0 has given a
+  job (guard, woodcutter, miner, fisher, hunter) is no longer carried back to the Keeper Stone by the
+  livestock leash while it is fed, so it can work at a post outside the pen. A hungry worker still is:
+  it is walked to the stone, the feeder serves it there, and it goes back to work once fed. Dvergr on
+  follow or stay, and every other animal, are leashed exactly as before. Read from the Dvergr's own ZDO;
+  neither mod needs the other.
+
 ## [1.0.15] — Valheim 1.0.31 — 2026-11-27
 
 Rebuilt against Valheim 1.0.31 (network version 42). `MinimumRequiredVersion` stays 1.0.2: nothing on the

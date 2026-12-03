@@ -375,8 +375,9 @@ namespace AwayFromHome
 
         // Tameable.IsHungry's own arithmetic, reimplemented off the ZDO. Deliberately NOT a call to
         // IsHungry(): with certain other mods installed that method is a patched hook with side effects,
-        // so merely asking would feed the animal.
-        private static bool IsHungryByZdo(ZDO zdo, Tameable tame)
+        // so merely asking would feed the animal. Internal so LivestockPin's working-Dvergr rule asks the
+        // exact same question the feeder does.
+        internal static bool IsHungryByZdo(ZDO zdo, Tameable tame)
         {
             if (ZNet.instance == null) return false;
             long ticks = zdo.GetLong(ZDOVars.s_tameLastFeeding, 0L);

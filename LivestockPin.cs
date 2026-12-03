@@ -539,6 +539,9 @@ namespace AwayFromHome
                                 "This is the escape mechanism worth chasing, not ordinary wandering.");
                         }
                     }
+                    // A DvergrAllies worker out on its job is not a stray. See IsWorkingAndFed.
+                    if (IsWorkingAndFed(zdo)) { LastSeen[id] = at; continue; }
+
                     // Measured against the PEN, which is the whole point of the change: one outline for
                     // the whole site instead of one remembered spot per animal. An animal inside it is
                     // doing nothing wrong, however far it has walked from where it stood last visit.
@@ -611,6 +614,40 @@ namespace AwayFromHome
             {
                 Plugin.Log.LogError($"AwayFromHome: putting animals back failed (non-fatal). Reason: {ex}");
             }
+        }
+
+        // DVERGRALLIES WORKERS (1.0.16). DvergrAllies 1.1.0 gives a tamed Dvergr a job (guard, woodcutter,
+        // miner, fisher, hunter) stored as an int on its own ZDO, and its work post can be 40-60m from the
+        // stone. DvergrTameable is a Tameable, so the leash treated every one of them as a penned animal and
+        // carried it back to the stone every ReclaimIntervalSeconds - no job could get done at a kept site.
+        //
+        // EXEMPT ONLY WHILE FED, and that half is the point. The stone's feeder only serves tames inside the
+        // pen's range (KeeperFeeder.FeedRange), so a worker exempted outright would go hungry at its post and
+        // never be served. A HUNGRY worker therefore stays on the leash: it is walked back to the stone, the
+        // feeder serves it there, and once fed it is exempt again and its own job walks it back to work.
+        // Hunger is the feeder's own ZDO arithmetic, so the two can never disagree about it.
+        //
+        // Read by key, not by reference: neither mod depends on the other. The key and the values are
+        // DvergrAllies' (DESIGN.md, ZDO keys): 0 none, 1 follow, 2 stay, 3 and up are jobs. Follow and stay
+        // keep the old leash behaviour. The freeze while a site loads (HoldStill) still applies to workers.
+        private const string DvergrJobKey = "dvergr_job";
+        private const int DvergrFirstJob = 3;
+
+        private static bool IsWorkingAndFed(ZDO zdo)
+        {
+            if (zdo.GetInt(DvergrJobKey, 0) < DvergrFirstJob) return false;
+
+            Tameable tame = null;
+            ZNetView view = ZNetScene.instance != null ? ZNetScene.instance.FindInstance(zdo) : null;
+            if (view != null) tame = view.GetComponent<Tameable>();
+            if (tame == null && ZNetScene.instance != null)
+            {
+                GameObject prefab = ZNetScene.instance.GetPrefab(zdo.GetPrefab());
+                if (prefab != null) tame = prefab.GetComponent<Tameable>();
+            }
+            if (tame == null) return false;   // cannot tell whether it is fed - leash it, the old behaviour
+
+            return !KeeperFeeder.IsHungryByZdo(zdo, tame);
         }
 
         /// <summary>Drops the site without moving anything - for a teardown that is not a normal release.</summary>
