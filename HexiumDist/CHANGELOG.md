@@ -1,6 +1,24 @@
 # Changelog — AwayFromHome
 
-## [1.0.16] — DvergrAllies Workers — UNRELEASED
+## [1.0.16] — Your Language, and DvergrAllies Workers — 2026-12-04
+
+Rebuilt against Valheim 1.0.32. `MinimumRequiredVersion` stays 1.0.2: nothing on the wire changed.
+
+### Added
+
+- **9L: the stone speaks the player's language.** German, French, Spanish, Portuguese (Brazil), Russian, Polish, Chinese
+  (Simplified), Korean and Japanese, beside English: the Keeper Stone's name, description and readout, its messages, the leash
+  panel and the admin window. **Machine translations**, waiting for a native speaker. Players and admins can fix a word or add a
+  language in `BepInEx/config/AwayFromHome/Translations/<Language>/*.json` (a `TEMPLATE-English.json` sits beside the folders); a
+  broken file is skipped with a warning. Config names and log lines stay English. Still pure BepInEx: no Jotunn, no new dependency.
+- The server's replies to the admin window still travel in English, so a 1.0.15 player reads them as before; a 1.0.16 player sees
+  them in their own language.
+- A player who already knew the "Keeper Stone" gets no second "New piece" popup for its new translated name.
+- **Both windows (the admin list and the leash panel) work like Let It Grow's:** drag them by any empty part and they open
+  there next time, they stay on the screen at any resolution (a body taller than the screen scrolls), every control has a
+  tooltip, a Close button and a footer say how they work, the leash has - and + beside each slider, a translated title or
+  button shrinks to fit instead of being cut, and one Esc closes the window without also opening the pause menu. Opening
+  the inventory, the map or the pause menu closes them. Built on the studio's shared menu theme.
 
 ### Changed
 

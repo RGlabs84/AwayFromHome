@@ -349,7 +349,8 @@ namespace AwayFromHome
             if (!IsFromServer(sender)) return;
 
             LastReplyOk = ok;
-            LastReply = message ?? "";
+            // 9L: the server speaks English on the wire (so a 1.0.15 client still reads it); shown in this player's language.
+            LastReply = AFHText.FromWire(message ?? "");
             try { OnReply?.Invoke(); }
             catch (Exception ex) { Plugin.Log.LogError($"AwayFromHome: a site-reply listener threw (non-fatal). Reason: {ex}"); }
         }

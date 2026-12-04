@@ -63,7 +63,7 @@ MAX_DESCRIPTION = 250   # Thunderstore's limit
 PRE_RELEASE = r"-(alpha|beta|rc)\.[1-9][0-9]*"
 
 # What goes into the DLL. A build older than any of these is not the code that would ship.
-SOURCES = ["*.cs", "UI/*.cs", "COMPAT/*.cs", f"{NAME}.csproj", "Assets/awayfromhome_kit"]
+SOURCES = ["*.cs", "UI/*.cs", "COMPAT/*.cs", f"{NAME}.csproj", "Assets/awayfromhome_kit", "Translations/*/*.json"]   # 9L: embedded
 
 # DebuggableAttribute(DisableOptimizations | ...) as it sits in a Debug build.
 DEBUG_BUILD_MARK = b"\x01\x00\x07\x01\x00\x00\x00\x00"
@@ -265,7 +265,8 @@ def main(argv):
         out_dir = os.path.abspath(argv[argv.index("--out-dir") + 1])
         os.makedirs(out_dir, exist_ok=True)
 
-    forge = [sys.executable, "-I", "-B", FORGE, os.path.join(ROOT, "README.src.md"), os.path.join(HEX, "README.md"),
+    forge = [sys.executable, "-X", "utf8", "-I", "-B", FORGE,   # -X utf8: -I ignores PYTHONUTF8, and the forge prints non-ASCII (Windows cp1252 console)
+              os.path.join(ROOT, "README.src.md"), os.path.join(HEX, "README.md"),
              "--manifest", os.path.join(HEX, "manifest.json"),
              "--code-root", ROOT] + (["--check-badges"] if "--check-badges" in argv else [])
     if subprocess.run(forge).returncode != 0:

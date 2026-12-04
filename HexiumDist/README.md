@@ -3,7 +3,7 @@
 # 🏡 AwayFromHome
 
 ![ᚱ AWAYFROMHOME · YOUR PLACES KEEP LIVING](https://img.shields.io/badge/AWAYFROMHOME-YOUR_PLACES_KEEP_LIVING-8a5a2b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNEwzIDdMOCAxMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYmVhNDhhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
-![VERSION · 1.0.15](https://img.shields.io/badge/VERSION-1.0.15-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION · 1.0.16](https://img.shields.io/badge/VERSION-1.0.16-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![SERVER & CLIENT · INSTALL ON BOTH](https://img.shields.io/badge/SERVER_%26_CLIENT-INSTALL_ON_BOTH-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 | 📦 **8 slots** | 🐗 **12 m** | 🔥 **24 m** | 🌙 **Nobody online** |
@@ -20,20 +20,20 @@ The stone is not a signpost. It is the middle of the pen. It holds **8 slots** o
 
 ---
 
-![ᛞ NEW IN 1.0.15 · READY FOR VALHEIM 1.0.31](https://img.shields.io/badge/NEW_IN_1.0.15-READY_FOR_VALHEIM_1.0.31-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
+![ᛞ NEW IN 1.0.16 · YOUR LANGUAGE · DVERGR WORKERS](https://img.shields.io/badge/NEW_IN_1.0.16-YOUR_LANGUAGE_%C2%B7_DVERGR_WORKERS-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
-**Rebuilt and checked for the current game, with two fixes from the keeper's own notes.**
+**The stone speaks your language, and DvergrAllies workers keep working at a kept site.**
 
 | You | It |
 |---|---|
-| **Play on Valheim 1.0.31** | built against it and checked on the client and the dedicated server |
-| **Keep a stone near land nobody has explored** | the keeper no longer creates never-visited ground beside a site, which could knock a trader off their feet somewhere else |
-| **Leave the server running for weeks** | a small leak in the trader watch is closed |
+| **Play in German, French, Spanish, Portuguese (Brazil), Russian, Polish, Chinese, Korean or Japanese** | the stone's name, description and readout, its messages, the leash panel and the admin window follow your game language; everything else stays English |
+| **Keep DvergrAllies workers at a kept site** | a tamed Dvergr with a job (guard, woodcutter, miner, fisher, hunter) is no longer walked back to the stone while it is fed, so it can work at a post outside the pen. A **hungry** worker still is, so the stone can feed it; then it goes back to work. Dvergr on follow or stay, and every other animal, are leashed as before |
+| **Open the admin list or the leash panel** | drag it anywhere and it opens there next time; it stays on screen at any resolution, every control has a tooltip, and Esc closes it without opening the pause menu |
+| **Play on Valheim 1.0.32** | built against it and checked on the client and the dedicated server |
 
-🔹 **Ships its debug symbols** (`AwayFromHome.pdb`) so error reports point at the right line · 🔹 **Joins 1.0.2 and newer both ways**: nothing on the wire changed
+🔹 **Machine-translated:** the nine languages were translated by machine and wait for a native speaker. Fix a word yourself (THE TOOLBOX shows how) · 🔹 **Already knew the stone?** No second "New piece" popup · 🔹 **Joins 1.0.2 and newer both ways**: the server's replies still travel in English, so a 1.0.15 player reads them as before; a 1.0.16 player sees them in their own language
 
 ---
-
 ![ᚾ BEFORE YOU INSTALL · READ THIS](https://img.shields.io/badge/BEFORE_YOU_INSTALL-READ_THIS-b8860b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxVjEzTTIgNUw4IDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q3YmM3OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
 | | If… | Then… |
@@ -293,6 +293,18 @@ AFH_KeeperStone:
 </details>
 
 <details>
+<summary>🌍 <b>Fix a word, or add your language</b></summary>
+
+The words live in the DLL, one file per language. To change one, make a folder named after the game's language under `BepInEx/config/AwayFromHome/Translations/` (`German`, `Portuguese_Brazilian`, `Chinese`, …) and put any `.json` file in it with only the words you want to change:
+
+```json
+{ "afh_stone_name": "Wächterstein" }
+```
+
+Your words win over the built-in ones, key by key; a word you leave out stays as shipped (or English). A folder for a language the mod does not ship adds that language. `TEMPLATE-English.json` beside those folders lists every key with its English. A broken file is skipped with a warning in the log, never an error. Setting names in the config stay English (they are the file's keys).
+
+</details>
+<details>
 <summary>🧹 <b>Stop keeping a site</b></summary>
 
 Take the stone down with the hammer. Your materials come back, and anything still in the slots spills where the stone stood.
@@ -317,6 +329,7 @@ Take the stone down with the hammer. Your materials come back, and anything stil
 |---|---|
 | ⚠️ **PetPantry** (Azumatt) | **A conflict.** Both feed the same animals from different stores; nothing breaks, but you pay twice for one feeding. AwayFromHome notices it, says so in the log, and does nothing else. Leave the stone's slots empty, or remove PetPantry. |
 | ✅ **AzuAutoStore** (Azumatt) | **A pairing.** The stone is a real container, so it is stocked for you. Note: on a dedicated server, AzuAutoStore kicks clients who don't have it. |
+| ✅ **DvergrAllies 1.1.0** | A Dvergr on a job keeps working at a kept site: the leash leaves it alone while it is fed, and walks it to the stone to eat when it is hungry. Checked together on a dedicated server with nobody online. |
 | ✅ **LetItGrow** | Its keeper and this one never hold the same ground; each skips a site the other is already holding. Neither needs the other installed. |
 | ✅ **Any ServerSync mod** | AwayFromHome carries its own copy of ServerSync, under its own name. |
 | ✅ **Mods that change taming, feeding or production** | Keep their own rules at a kept site. |
@@ -324,7 +337,7 @@ Take the stone down with the hammer. Your materials come back, and anything stil
 <details>
 <summary>📖 <b>Read the saga</b> — exactly what it touches</summary>
 
-AwayFromHome patches only `ZNet`, `ZNetScene`, `ZDOMan`, `TerrainComp`, `ObjectDB`, `Player.PlacePiece`, `Piece.SetCreator` and `WearNTear.Destroy`; `Trader.Start` and `SnapToGround` for the sunken-trader fix; and `Chat` and `GameCamera` so the admin window can take the mouse without clicks leaking into the game. Its built-in copy of ServerSync adds the usual ServerSync hooks. It does **not** touch `Tameable`, `Container`, `Smelter` or any creature AI. The restocker calls the game's own hopper actions from the outside, as a hand does, so another mod's patches on those still run.
+AwayFromHome patches only `ZNet`, `ZNetScene`, `ZDOMan`, `TerrainComp`, `ObjectDB`, `Player.PlacePiece`, `Piece.SetCreator` and `WearNTear.Destroy`; `Trader.Start` and `SnapToGround` for the sunken-trader fix; `Localization.SetupLanguage` to add its own words and `Player.AddKnownPiece` so the renamed stone stays known; and `Chat` and `GameCamera` so the admin window can take the mouse without clicks leaking into the game. Its built-in copy of ServerSync adds the usual ServerSync hooks. It does **not** touch `Tameable`, `Container`, `Smelter` or any creature AI. The restocker calls the game's own hopper actions from the outside, as a hand does, so another mod's patches on those still run.
 
 The one exception, said because it touches somebody else's object: the widened food-search range on kept animals while the stone is feeding (chapter II), live only, never saved.
 

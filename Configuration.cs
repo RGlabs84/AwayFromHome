@@ -99,6 +99,7 @@ namespace AwayFromHome
         // deliberately never added to configSync and stay editable per-client even while locked.
         public static ConfigEntry<KeyCode> menuKey;
         public static ConfigEntry<Color> uiGoldColour;
+        public static ConfigEntry<float> adminWindowX, adminWindowY, leashWindowX, leashWindowY;
 
         public static void Init(ConfigFile config)
         {
@@ -232,6 +233,13 @@ namespace AwayFromHome
 
             uiGoldColour = config.Bind("8 - Menu", "MenuAccentColour", new Color(0.80f, 0.62f, 0.26f, 1f),
                 "The menu's metal accent colour. Purely local cosmetics.");
+
+            // 1.0.16 (Let It Grow's ScarecrowWindowX/Y): where each window was last dragged to. -1 = centred. Purely local,
+            // written once when the mouse is let go after a drag, never synced.
+            adminWindowX = config.Bind("8 - Menu", "AdminWindowX", -1f, "Where the admin window opens (left edge, pixels). -1 centres it. Set by dragging the window. Purely local.");
+            adminWindowY = config.Bind("8 - Menu", "AdminWindowY", -1f, "Where the admin window opens (top edge, pixels). -1 centres it. Set by dragging the window. Purely local.");
+            leashWindowX = config.Bind("8 - Menu", "LeashWindowX", -1f, "Where the leash window opens (left edge, pixels). -1 centres it. Set by dragging the window. Purely local.");
+            leashWindowY = config.Bind("8 - Menu", "LeashWindowY", -1f, "Where the leash window opens (top edge, pixels). -1 puts it below the middle of the screen. Set by dragging the window. Purely local.");
         }
 
         // Local self-check, same shape as the sibling mods in this stable: true on the server always,

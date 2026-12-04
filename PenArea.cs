@@ -160,5 +160,20 @@ namespace AwayFromHome
                 default: return $"{HalfX:0.#}m circle";
             }
         }
+
+        /// <summary>
+        /// Describe() in the player's language (9L), for the hover text. Describe() itself stays English: it is in the logs
+        /// and in the server's reply, which AFHText.FromWire translates on arrival.
+        /// </summary>
+        public string DescribeLocal()
+        {
+            if (IsNone) return AFHText.L("$afh_pen_none");
+            switch (Shape)
+            {
+                case PenShape.Square: return AFHText.L("$afh_pen_square", AFHText.N(HalfX * 2f));
+                case PenShape.Rectangle: return AFHText.L("$afh_pen_rect", AFHText.N(HalfX * 2f), AFHText.N(HalfZ * 2f));
+                default: return AFHText.L("$afh_pen_circle", AFHText.N(HalfX));
+            }
+        }
     }
 }

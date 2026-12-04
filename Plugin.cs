@@ -25,6 +25,7 @@ namespace AwayFromHome
             typeof(TerrainCompGuard),
             typeof(SnapGuard),
             typeof(TraderRepair),
+            typeof(AFHLocalizationPatches),
         };
 
         public static Plugin Instance;
@@ -40,6 +41,9 @@ namespace AwayFromHome
             // be part of the login handshake.
             SiteRegistry.Init();
             KeeperUIManager.Init();
+
+            // 9L: the words first, so the SetupLanguage postfix has them the first time Valheim builds its Localization.
+            AFHLocalization.Setup();
 
             ApplyPatches();
 

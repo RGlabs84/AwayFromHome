@@ -32,7 +32,8 @@ namespace AwayFromHome
     public static class KeeperStone
     {
         public const string PrefabName = "AFH_KeeperStone";   // no '(' and no space - see IsNameSafe
-        public const string DisplayName = "Keeper Stone";
+        public const string DisplayName = "Keeper Stone";   // English, for logs; players see NameToken
+        public const string NameToken = "$afh_stone_name";
         private const string DonorPrefab = "sign_notext";     // Piece + ZNetView + WearNTear, zero behaviour components to strip
         private const string BundleName = "awayfromhome_kit";
         private const string MeshAsset = "keeperstone";
@@ -497,8 +498,10 @@ namespace AwayFromHome
             Piece p = go.GetComponent<Piece>();
             if (!IsAlive(p)) p = go.AddComponent<Piece>();
 
-            p.m_name = DisplayName;
-            p.m_description = "Marks this ground as a kept site. The keeper visits in turn, so the animals here keep breeding and the fires keep burning while you are elsewhere.";
+            // 9L: tokens, translated by Valheim. m_name is also the known-piece key; AFHLocalizationPatches counts the
+            // 1.0.15 English name as known, so nobody gets a second "New piece" popup.
+            p.m_name = NameToken;
+            p.m_description = "$afh_stone_desc";
             p.m_enabled = true;
             p.m_category = Piece.PieceCategory.Misc;
             // 1.0's hammer menu filters by m_usage (a bitfield), not m_category - a clone inherits its

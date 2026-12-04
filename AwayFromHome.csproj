@@ -27,6 +27,10 @@
        editor-side tooling, never part of the plugin, so it is removed from every default item group. -->
   <ItemGroup>
     <Compile Remove="Unity\**" />
+    <Compile Remove="tools\**" />
+    <!-- 1.0.16: the CANONICAL shared menu theme (libs-Tools/SharedUI), linked as Let It Grow does - never copied into
+         this project (the old local copy, AFHUITheme, had drifted from it and is gone). -->
+    <Compile Include="..\libs-Tools\SharedUI\GiltFrameTheme.cs" Link="UI\GiltFrameTheme.cs" />
     <None Remove="Unity\**" />
     <EmbeddedResource Remove="Unity\**" />
   </ItemGroup>
@@ -38,9 +42,17 @@
          LogicalName is pinned so KeeperStone.LoadBundle's suffix match cannot be broken by a folder
          rename. Rebuild the bundle before rebuilding the mod if the art changes. -->
     <EmbeddedResource Include="Assets\awayfromhome_kit" LogicalName="AwayFromHome.awayfromhome_kit" />
+    <!-- 1.0.16 9L: Translations/<Language>/awayfromhome.json, embedded, read by AFHLocalization (English is the source) -->
+    <EmbeddedResource Include="Translations\**\awayfromhome.json" LogicalName="AwayFromHome.Translations.$([System.String]::Copy('%(RecursiveDir)').Replace('\','').Replace('/','')).json" />
     <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.1" PrivateAssets="all" />
     <Reference Include="assembly_valheim">
       <HintPath>..\libs-Tools\assembly_valheim.dll</HintPath>
+      <Publicize>true</Publicize>
+      <Private>false</Private>
+    </Reference>
+    <!-- 1.0.16 9L: Valheim's Localization class lives here (publicized for m_translations). -->
+    <Reference Include="assembly_guiutils">
+      <HintPath>..\libs-Tools\assembly_guiutils.dll</HintPath>
       <Publicize>true</Publicize>
       <Private>false</Private>
     </Reference>

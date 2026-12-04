@@ -122,7 +122,7 @@ namespace AwayFromHome
 
                 Container c = child.AddComponent<Container>();
                 c.m_rootObjectOverride = _nview;                 // items live on the STONE's ZDO
-                c.m_name = KeeperStone.DisplayName;
+                c.m_name = KeeperStone.NameToken;               // the store window's title, localized by InventoryGui
                 c.m_width = Width;
                 c.m_height = Height;
 

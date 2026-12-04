@@ -29,6 +29,22 @@ namespace AwayFromHome
             }
         }
 
+        // Menus schema v2 rule 8b: one Esc does one thing. Vanilla's Menu.Update reads the same Esc and its gate checks
+        // Chat.m_wasFocused (the chat input field's own focus, Chat.cs:224), not Chat.HasFocus, so without this the Esc that
+        // closes our window ALSO opens the pause menu on top (decompile 1.0.32 Menu.cs:388-391). Refused while a window of
+        // ours is open and on the frame Esc closed one (Update order between us and Menu is not fixed).
+        [HarmonyPatch(typeof(Menu), nameof(Menu.Show))]
+        [HarmonyPrefix]
+        public static bool Menu_Show_Prefix()
+        {
+            try { return !KeeperUIManager.SwallowsEscape(); }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogError($"AwayFromHome: {nameof(Menu_Show_Prefix)} failed (non-fatal, the pause menu opens as normal). Reason: {ex}");
+                return true;
+            }
+        }
+
         [HarmonyPatch(typeof(GameCamera), nameof(GameCamera.UpdateMouseCapture))]
         [HarmonyPrefix]
         public static bool GameCamera_UpdateMouseCapture_Prefix()

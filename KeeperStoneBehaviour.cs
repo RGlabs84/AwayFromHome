@@ -31,7 +31,7 @@ namespace AwayFromHome
             _supply = GetComponentInParent<KeeperSupply>();
         }
 
-        public string GetHoverName() => KeeperStone.DisplayName;
+        public string GetHoverName() => AFHText.L(KeeperStone.NameToken);
 
         // Valheim 1.0 added this to Hoverable: extra reach added to Player.m_maxInteractDistance for
         // this object's hover/interact raycast. 0 is what every stock piece returns and is the
@@ -42,7 +42,7 @@ namespace AwayFromHome
         {
             try
             {
-                if (_nview == null || _nview.GetZDO() == null) return KeeperStone.DisplayName;
+                if (_nview == null || _nview.GetZDO() == null) return AFHText.L(KeeperStone.NameToken);
 
                 string owner = _nview.GetZDO().GetString(ZDOVars.s_creatorName, "");
                 Vector3 p = transform.position;
@@ -51,40 +51,41 @@ namespace AwayFromHome
                 string status;
                 if (!Configuration.enabled.Value)
                 {
-                    status = "dormant - Away From Home is switched off on this server";
+                    status = AFHText.L("$afh_hover_dormant");
                 }
                 else if (KeeperManager.ActiveSiteId != ZDOID.None && _nview.GetZDO().m_uid == KeeperManager.ActiveSiteId)
                 {
                     // Only ever true on the machine actually running the keeper. On a dedicated server
                     // that is the server, so a client will normally read the neutral line below - which
                     // is honest: the client genuinely does not know which site is held right now.
-                    status = $"<color=#7ec8ff>the keeper is here now - {KeeperManager.ActivePhase.ToLowerInvariant()}</color>";
+                    status = "<color=#7ec8ff>" + AFHText.L("$afh_hover_here", AFHText.Phase(KeeperManager.ActivePhase)) + "</color>";
                 }
                 else
                 {
-                    status = "waiting its turn in the keeper's rotation";
+                    status = AFHText.L("$afh_hover_waiting");
                 }
 
-                // No $token localisation pass here on purpose - every string this returns is already
-                // literal English, so running it through Localization would be a no-op, and the type
-                // lives in an assembly this project deliberately does not reference.
-                string line = $"{KeeperStone.DisplayName}\n{label}\n{status}";
-                if (!string.IsNullOrEmpty(owner)) line += $"\nraised by {owner}";
+                // 9L (1.0.16): every word here is an $afh_ token through AFHText.L, in the player's language.
+                string line = $"{AFHText.L(KeeperStone.NameToken)}\n{label}\n{status}";
+                if (!string.IsNullOrEmpty(owner)) line += "\n" + AFHText.L("$afh_hover_raised", owner);
 
                 // The store, and the two things it supplies. All of it is what the player set, so all of
                 // it belongs in the readout rather than in a menu they have to open to discover.
                 PenArea pen = LivestockPin.PenFor(_nview.GetZDO());
                 int stocked = _store != null ? _store.ItemCount() : 0;
-                line += $"\nstore: {(stocked > 0 ? $"{stocked} item(s)" : "<color=#d08080>empty</color>")}   leash: {pen.Describe()}";
+                line += "\n" + AFHText.L("$afh_hover_store", stocked > 0 ? AFHText.L("$afh_hover_items", stocked.ToString()) : "<color=#d08080>" + AFHText.L("$afh_hover_empty") + "</color>")
+                      + "   " + AFHText.L("$afh_hover_leash", pen.DescribeLocal());
 
                 // Only shown when there is actually something to restock. A player with a pen and no
                 // furnaces should not have to read a line about furnaces every time they look at their
                 // stone, and "supplying 0 producers" reads like a fault rather than an absence.
                 int producers = _supply != null ? _supply.ProducerCount : 0;
                 if (producers > 0)
-                    line += $"\nsupplying {producers} producer{(producers == 1 ? "" : "s")}";
+                    line += "\n" + (producers == 1 ? AFHText.L("$afh_hover_supplying_one") : AFHText.L("$afh_hover_supplying", producers.ToString()));
 
-                line += "\n[E] open the store\n[Shift+E] set the leash";
+                // Vanilla's own key hint (the bound keys, yellow), so a rebound Use key reads correctly in every language.
+                line += "\n" + AFHText.L("[<color=yellow><b>$KEY_Use</b></color>] $afh_hover_open")
+                      + "\n" + AFHText.L("[<color=yellow><b>$KEY_AltPlace</b></color> + <color=yellow><b>$KEY_Use</b></color>] $afh_hover_setleash");
 
                 // Drawing the outline from the hover text is vanilla's own idiom - the guard stone does
                 // exactly this - and it costs nothing when nobody is looking, because this method only
@@ -96,7 +97,7 @@ namespace AwayFromHome
             catch (Exception ex)
             {
                 Plugin.Log.LogError($"AwayFromHome: Keeper Stone hover text failed (non-fatal). Reason: {ex}");
-                return KeeperStone.DisplayName;
+                return AFHText.L(KeeperStone.NameToken);
             }
         }
 
@@ -122,7 +123,7 @@ namespace AwayFromHome
 
                 if (_store == null || _store.Container == null)
                 {
-                    user.Message(MessageHud.MessageType.Center, "This Keeper Stone has no store.");
+                    user.Message(MessageHud.MessageType.Center, AFHText.L("$afh_msg_nostore"));
                     return true;
                 }
 
@@ -153,7 +154,7 @@ namespace AwayFromHome
             {
                 string owner = zdo.GetString(ZDOVars.s_creatorName, "");
                 user.Message(MessageHud.MessageType.Center,
-                    string.IsNullOrEmpty(owner) ? "This Keeper Stone is not yours." : $"This Keeper Stone belongs to {owner}.");
+                    string.IsNullOrEmpty(owner) ? AFHText.L("$afh_msg_notyours") : AFHText.L("$afh_msg_belongs", owner));
                 return;
             }
 
@@ -202,7 +203,7 @@ namespace AwayFromHome
                 if (mine < max) return true;
 
                 __instance.Message(MessageHud.MessageType.Center,
-                    $"You already have {mine} Keeper Stone{(mine == 1 ? "" : "s")} standing (limit {max}). Knock one down to move it.");
+                    AFHText.L("$afh_msg_limit", mine.ToString(), max.ToString()));
                 return false;
             }
             catch (Exception ex)
