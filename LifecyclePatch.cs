@@ -21,6 +21,10 @@ namespace AwayFromHome
                 // has not been added yet and probes as absent. By ZNet.Start every plugin is loaded.
                 Compat.PetPantryConflict.EnsureProbed();
 
+                // 1.0.17: once more, now that every mod has put its items in ObjectDB - a KeeperStoneCost that names
+                // another mod's item may not have resolved when the stone was registered.
+                KeeperStone.ApplyCost();
+
                 SectorSubscription.OnZNetStart();
                 SiteRegistry.OnZNetStart();
                 Commands.OnZNetStart();

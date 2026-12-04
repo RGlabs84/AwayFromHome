@@ -34,7 +34,7 @@ RUNE_SEALS = {
     "ᛟ": "the credits",
 }
 
-ITEM_NAMES = {"Mushroom": "Mushrooms", "MushroomYellow": "Yellow Mushrooms", "SurtlingCore": "Surtling Cores"}
+ITEM_NAMES = {"Mushroom": "Mushrooms", "MushroomYellow": "Yellow Mushrooms", "SurtlingCore": "Surtling Cores", "Stone": "Stone"}
 
 
 def _read(*parts):
@@ -55,10 +55,11 @@ def _n(value):
 
 
 def _cost_parts():
-    m = re.search(r"m_resources\s*=\s*new\[\]\s*\{(.*?)\}", _read("KeeperStone.cs"), re.S)
-    parts = re.findall(r'Req\("(\w+)",\s*(\d+)\)', m.group(1)) if m else []
-    if not parts:
-        raise SystemExit("readme_gen: no build cost found in KeeperStone.cs")
+    # 1.0.17: the cost is the KeeperStoneCost setting; the page shows its default ("Name:amount,Name:amount").
+    m = re.search(r'const string DefaultKeeperStoneCost\s*=\s*"([^"]+)"', _read("Configuration.cs"))
+    parts = re.findall(r"(\w+):(\d+)", m.group(1)) if m else []
+    if not parts or len(parts) != len(m.group(1).split(",")):
+        raise SystemExit("readme_gen: no default build cost (DefaultKeeperStoneCost) found in Configuration.cs")
     unknown = [item for item, _ in parts if item not in ITEM_NAMES]
     if unknown:
         raise SystemExit(f"readme_gen: no display name for {unknown}")

@@ -3,7 +3,7 @@
 # 🏡 AwayFromHome
 
 ![ᚱ AWAYFROMHOME · YOUR PLACES KEEP LIVING](https://img.shields.io/badge/AWAYFROMHOME-YOUR_PLACES_KEEP_LIVING-8a5a2b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNEwzIDdMOCAxMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYmVhNDhhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
-![VERSION · 1.0.16](https://img.shields.io/badge/VERSION-1.0.16-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION · 1.0.17](https://img.shields.io/badge/VERSION-1.0.17-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![SERVER & CLIENT · INSTALL ON BOTH](https://img.shields.io/badge/SERVER_%26_CLIENT-INSTALL_ON_BOTH-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 | 📦 **8 slots** | 🐗 **12 m** | 🔥 **24 m** | 🌙 **Nobody online** |
@@ -20,18 +20,18 @@ The stone is not a signpost. It is the middle of the pen. It holds **8 slots** o
 
 ---
 
-![ᛞ NEW IN 1.0.16 · YOUR LANGUAGE · DVERGR WORKERS](https://img.shields.io/badge/NEW_IN_1.0.16-YOUR_LANGUAGE_%C2%B7_DVERGR_WORKERS-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
+![ᛞ NEW IN 1.0.17 · THE SERVER SETS THE COST](https://img.shields.io/badge/NEW_IN_1.0.17-THE_SERVER_SETS_THE_COST-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
-**The stone speaks your language, and DvergrAllies workers keep working at a kept site.**
+**A Keeper Stone no longer needs a dungeon mushroom, and the server decides what it costs.**
 
 | You | It |
 |---|---|
-| **Play in German, French, Spanish, Portuguese (Brazil), Russian, Polish, Chinese, Korean or Japanese** | the stone's name, description and readout, its messages, the leash panel and the admin window follow your game language; everything else stays English |
-| **Keep DvergrAllies workers at a kept site** | a tamed Dvergr with a job (guard, woodcutter, miner, fisher, hunter) is no longer walked back to the stone while it is fed, so it can work at a post outside the pen. A **hungry** worker still is, so the stone can feed it; then it goes back to work. Dvergr on follow or stay, and every other animal, are leashed as before |
-| **Open the admin list or the leash panel** | drag it anywhere and it opens there next time; it stays on screen at any resolution, every control has a tooltip, and Esc closes it without opening the pause menu |
-| **Play on Valheim 1.0.32** | built against it and checked on the client and the dedicated server |
+| **Build a Keeper Stone** | costs 10 Mushrooms, 10 Stone, 5 Surtling Cores. The 10 Yellow Mushrooms are gone |
+| **Run a server** | `KeeperStoneCost` sets the cost: item names and amounts, up to 4 items, changed live with no restart |
+| **Take a stone down** | it gives back the cost that is set at that moment |
+| **Mistype the setting** | the default cost is charged and the log says which entry was wrong; a typo never makes the stone free |
 
-🔹 **Machine-translated:** the nine languages were translated by machine and wait for a native speaker. Fix a word yourself (THE TOOLBOX shows how) · 🔹 **Already knew the stone?** No second "New piece" popup · 🔹 **Joins 1.0.2 and newer both ways**: the server's replies still travel in English, so a 1.0.15 player reads them as before; a 1.0.16 player sees them in their own language
+🔹 **Update the server and every player together:** 1.0.17 and older versions do not join each other, because an older game would charge the old cost · 🔹 **A stone built before the update** gives back the new cost when it is taken down, not the Yellow Mushrooms it was built with
 
 ---
 ![ᚾ BEFORE YOU INSTALL · READ THIS](https://img.shields.io/badge/BEFORE_YOU_INSTALL-READ_THIS-b8860b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxVjEzTTIgNUw4IDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q3YmM3OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
@@ -39,7 +39,7 @@ The stone is not a signpost. It is the middle of the pen. It holds **8 slots** o
 | | If… | Then… |
 |---|---|---|
 | 🛑 | you play on a **dedicated server** | install AwayFromHome **on the server as well as every client**. The Keeper Stone is a new build piece, and a Valheim server **permanently deletes** an object it cannot resolve: a server without the mod silently destroys every stone and everything stored in it. |
-| 🤝 | you **update** | update the server and every client together. |
+| 🤝 | you **update** | update the server and every client together. From 1.0.17 this is enforced: an older copy and a newer one do not join each other. |
 | 🔥 | you ever turn `BlastFurnaceAcceptsAllOres` off, or remove the mod | empty your blast furnaces first. Vanilla cannot name an ore it has no recipe for, so anything left queued is discarded, not dropped. |
 | 🐗 | you run **PetPantry** | pick one feeder: leave the stone's slots empty, or remove PetPantry. Running both only costs you food. |
 | ⏳ | you are the **admin** | keep a full rotation of every stone under about **55 minutes**, or furnaces start losing production between visits. `MaxSitesPerPlayer` is the dial. |
@@ -52,7 +52,7 @@ The stone is not a signpost. It is the middle of the pen. It holds **8 slots** o
 
 | You | It |
 |---|---|
-| **Build it** with the hammer (**Crafting** tab, no crafting station needed) | 10 Mushrooms, 10 Yellow Mushrooms, 5 Surtling Cores, all back when you take it down |
+| **Build it** with the hammer (**Crafting** tab, no crafting station needed) | 10 Mushrooms, 10 Stone, 5 Surtling Cores unless the server set another cost, all back when you take it down |
 | **Look at it** | says where it stands, whether the keeper is there now, who raised it, what is in its slots, its leash, and how many furnaces it keeps stocked |
 | **E** | opens its **8 slots**, exactly like a chest |
 | **Shift+E** | sets its leash, with the outline drawn live on the ground |
@@ -244,7 +244,7 @@ The panel is drawn in a gilt frame generated at runtime, with no shipped texture
 
 | What | Out of the box |
 |---|---|
-| 🍄 **A Keeper Stone** costs | 10 Mushrooms, 10 Yellow Mushrooms, 5 Surtling Cores, all back when you take it down |
+| 🍄 **A Keeper Stone** costs | 10 Mushrooms, 10 Stone, 5 Surtling Cores, all back when you take it down |
 | 📦 **Slots** | 8 |
 | 🐗 **A new stone's leash** | a 12 m circle |
 | 🔥 **Furnace reach** | 24 m |
@@ -271,7 +271,7 @@ The panel is drawn in a gilt frame generated at runtime, with no shipped texture
 
 ![ᚠ THE TOOLBOX · QUICK START · KEYS · HOW-TO](https://img.shields.io/badge/THE_TOOLBOX-QUICK_START_%C2%B7_KEYS_%C2%B7_HOW--TO-1b1b1b?style=for-the-badge&labelColor=8b1e1e&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTTMgNUw4IDFNMyA5TDggNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZThjMzVhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
 
-**First ten minutes:** install on the server and your client → gather 10 Mushrooms, 10 Yellow Mushrooms, 5 Surtling Cores → raise a Keeper Stone **in the middle** of the pen → **E** and stock it (carrots for boars, raw meat for wolves, ore and coal for the yard) → **Shift+E** and fit the leash to your fence → walk away and keep playing.
+**First ten minutes:** install on the server and your client → gather 10 Mushrooms, 10 Stone, 5 Surtling Cores → raise a Keeper Stone **in the middle** of the pen → **E** and stock it (carrots for boars, raw meat for wolves, ore and coal for the yard) → **Shift+E** and fit the leash to your fence → walk away and keep playing.
 
 | Key | Does | Command | Does |
 |---|---|---|---|
@@ -319,7 +319,7 @@ Take the stone down with the hammer. Your materials come back, and anything stil
 |---|---|---|
 | the rotation · feeding · restocking · offline production · leash and removal checks | the stone's readout · the leash outline and sliders · the admin window | the Keeper Stone itself |
 
-> ⚠️ **Install it on both.** A server without the mod destroys every Keeper Stone. Any copy from 1.0.2 up joins any other. `AllowRemoteSites` lets a server refuse to stream far-off sites for its clients, if you'd rather everyone stayed inside vanilla view range.
+> ⚠️ **Install it on both.** A server without the mod destroys every Keeper Stone. The server and every player need 1.0.17 or newer: older copies are refused, both ways. `AllowRemoteSites` lets a server refuse to stream far-off sites for its clients, if you'd rather everyone stayed inside vanilla view range.
 
 ---
 
@@ -363,6 +363,7 @@ The one exception, said because it touches somebody else's object: the widened f
 | 1 – General | `ProductionReachMeters` | how far it reloads, 0–48 m (24 m) |
 | 1 – General | `MaxSitesPerPlayer` | stones per character, 0 = unlimited |
 | 1 – General | `AdminBypass` | admins are exempt from the limit (on) |
+| 1 – General | `KeeperStoneCost` | what a stone costs: `Name:amount` pairs, up to 4 items (10 Mushrooms, 10 Stone, 5 Surtling Cores) |
 | 1 – General | `Ring` | zones loaded round a stone: 1 = 3×3, 2 = 5×5 |
 | 1 – General | `StoneScanIntervalSeconds` | how often the world is re-scanned for stones |
 | 2 – Rotation | `DwellSeconds` | how long each visit holds a site |

@@ -165,6 +165,7 @@ namespace AwayFromHome
                 BlastFurnaceOres.Apply();
 
                 if (!EnsureClone()) return;
+                ApplyCost();   // every pass: the clone outlives a world, and the next world's ObjectDB may know other items
                 RegisterInZNetScene();
                 AddToHammer();
 
@@ -208,6 +209,7 @@ namespace AwayFromHome
 
             SwapVisual(_clone);
             ConfigurePiece(_clone);
+            ApplyCost();
             return true;
         }
 
@@ -477,20 +479,142 @@ namespace AwayFromHome
             }
         }
 
-        private static Piece.Requirement Req(string item, int amount)
+        // ---- the cost (1.0.17: the server's KeeperStoneCost setting, no longer fixed here) ----
+
+        // Hud.SetupPieceInfo draws one requirement per slot of Hud.m_requirementItems, and vanilla's own pieces go to
+        // four materials plus a crafting-station slot (the forge). Four is therefore known to fit; a fifth would be
+        // drawn by nothing and charged all the same.
+        public const int MaxCostEntries = 4;
+        private const int MaxCostAmount = 999;
+
+        // What was last applied and said, so the three registration hooks and ZNet.Start do not repeat one log line.
+        private static string _costSaid;
+
+        /// <summary>
+        /// Splits a KeeperStoneCost value ("Mushroom:10,Stone:10") into item names and amounts. Pure text: it does not
+        /// ask the game whether an item exists (BuildCost does), so the store-page generator and the tests can read a
+        /// value the same way. Everything it leaves out is named in <paramref name="problems"/>.
+        /// </summary>
+        public static List<KeyValuePair<string, int>> ParseCost(string text, List<string> problems)
         {
-            GameObject prefab = ObjectDB.instance.GetItemPrefab(item);
-            if (!IsAlive(prefab))
+            var parts = new List<KeyValuePair<string, int>>();
+            if (string.IsNullOrWhiteSpace(text)) return parts;
+
+            foreach (string raw in text.Split(','))
             {
-                Plugin.Log.LogWarning($"AwayFromHome: build material '{item}' not found in ObjectDB - dropping it from the Keeper Stone's cost.");
-                return null;
+                string entry = raw.Trim();
+                if (entry.Length == 0) continue;
+
+                int colon = entry.LastIndexOf(':');
+                string name = colon > 0 ? entry.Substring(0, colon).Trim() : "";
+                string count = colon > 0 ? entry.Substring(colon + 1).Trim() : "";
+                if (name.Length == 0 || !int.TryParse(count, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int amount))
+                {
+                    problems?.Add($"'{entry}' is not written Name:amount");
+                    continue;
+                }
+                if (amount < 1)
+                {
+                    problems?.Add($"'{entry}' has an amount below 1");
+                    continue;
+                }
+                if (parts.Any(p => string.Equals(p.Key, name, StringComparison.Ordinal)))
+                {
+                    problems?.Add($"'{name}' is listed twice (the first one counts)");
+                    continue;
+                }
+                if (parts.Count >= MaxCostEntries)
+                {
+                    problems?.Add($"'{entry}' is past the {MaxCostEntries} items the build panel can show");
+                    continue;
+                }
+                if (amount > MaxCostAmount)
+                {
+                    problems?.Add($"'{entry}' is over {MaxCostAmount} (charged as {MaxCostAmount})");
+                    amount = MaxCostAmount;
+                }
+                parts.Add(new KeyValuePair<string, int>(name, amount));
             }
-            return new Piece.Requirement
+            return parts;
+        }
+
+        private static Piece.Requirement[] BuildCost(string text, List<string> problems)
+        {
+            var reqs = new List<Piece.Requirement>();
+            foreach (KeyValuePair<string, int> part in ParseCost(text, problems))
             {
-                m_resItem = prefab.GetComponent<ItemDrop>(),
-                m_amount = amount,
-                m_recover = true
-            };
+                GameObject prefab = ObjectDB.instance.GetItemPrefab(part.Key);
+                ItemDrop drop = IsAlive(prefab) ? prefab.GetComponent<ItemDrop>() : null;
+                if (!IsAlive(drop))
+                {
+                    problems?.Add($"'{part.Key}' is not an item this game knows (prefab names are case-sensitive)");
+                    continue;
+                }
+                reqs.Add(new Piece.Requirement { m_resItem = drop, m_amount = part.Value, m_recover = true });
+            }
+            return reqs.ToArray();
+        }
+
+        private static string DescribeCost(Piece.Requirement[] reqs) =>
+            reqs.Length == 0 ? "nothing" : string.Join(", ", reqs.Select(r => $"{r.m_amount} {r.m_resItem.gameObject.name}").ToArray());
+
+        /// <summary>
+        /// Puts the server's KeeperStoneCost on the Keeper Stone: the hammer's prefab, and every stone standing in a
+        /// loaded zone, so what a stone gives back when it is taken down is always the cost that is set at that moment.
+        /// </summary>
+        /// <remarks>
+        /// Re-entrant, and called from every place the answer can change: when the stone is first built
+        /// (ConfigurePiece), on each registration pass and at ZNet.Start (another mod's items may only be in ObjectDB
+        /// by then), and from the setting's own SettingChanged, which fires when the server's value arrives on a
+        /// client, when an admin edits it live, and when a client leaves and gets its own value back.
+        ///
+        /// A VALUE WITH NOTHING USABLE IN IT FALLS BACK TO THE DEFAULT, never to an empty list: an empty m_resources
+        /// is a free piece, and a typo in a config file must not be the way a server finds that out.
+        /// </remarks>
+        public static void ApplyCost()
+        {
+            try
+            {
+                if (!IsAlive(_clone) || !ObjectDbReady()) return;
+                Piece prefabPiece = _clone.GetComponent<Piece>();
+                if (!IsAlive(prefabPiece)) return;
+
+                string text = Configuration.keeperStoneCost != null ? Configuration.keeperStoneCost.Value : Configuration.DefaultKeeperStoneCost;
+                var problems = new List<string>();
+                Piece.Requirement[] reqs = BuildCost(text, problems);
+                bool fellBack = reqs.Length == 0;
+                if (fellBack) reqs = BuildCost(Configuration.DefaultKeeperStoneCost, null);
+
+                prefabPiece.m_resources = reqs;
+
+                // Stones already standing carry their own copy of the array, taken when they were instantiated.
+                int standing = 0;
+                foreach (Piece piece in Piece.s_allPieces)
+                {
+                    if (!IsAlive(piece) || piece == prefabPiece) continue;
+                    if (Utils.GetPrefabName(piece.gameObject) != PrefabName) continue;
+                    piece.m_resources = reqs;
+                    standing++;
+                }
+
+                string said = text + "|" + DescribeCost(reqs) + "|" + string.Join(";", problems.ToArray());
+                if (said == _costSaid) return;
+                _costSaid = said;
+
+                foreach (string problem in problems)
+                    Plugin.Log.LogWarning($"AwayFromHome: KeeperStoneCost: {problem}.");
+                if (fellBack)
+                    Plugin.Log.LogWarning($"AwayFromHome: KeeperStoneCost '{text}' has no usable entry - charging the default instead ({DescribeCost(reqs)}).");
+                Plugin.Log.LogInfo($"AwayFromHome: a Keeper Stone costs {DescribeCost(reqs)}" + (standing > 0 ? $" ({standing} standing stone(s) updated)." : "."));
+
+                // The hammer hides a piece until the player has picked up every material once. A cost that has just
+                // become one the local player already knows should show the stone now, not at their next pickup.
+                if (Player.m_localPlayer != null) Player.m_localPlayer.UpdateKnownRecipesList();
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogError($"AwayFromHome: setting the Keeper Stone's cost failed (the stone keeps the cost it had). Reason: {ex}");
+            }
         }
 
         private static void ConfigurePiece(GameObject go)
@@ -517,10 +641,9 @@ namespace AwayFromHome
             p.m_craftingStation = null;
             p.m_dlc = "";
 
-            // MushroomYellow is the GLOWING one (burial chambers). MushroomBlue is the Frost Cave blue
-            // and is not what "glowing mushroom" means to a player.
-            p.m_resources = new[] { Req("Mushroom", 10), Req("MushroomYellow", 10), Req("SurtlingCore", 5) }
-                .Where(r => r != null).ToArray();
+            // 1.0.17: the cost is the server's KeeperStoneCost setting (was fixed here as 10 Mushroom, 10 MushroomYellow,
+            // 5 SurtlingCore). Empty until ApplyCost fills it a few lines down, never left that way.
+            p.m_resources = new Piece.Requirement[0];
 
             p.m_groundPiece = true;
             p.m_allowedInDungeons = false;

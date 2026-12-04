@@ -66,9 +66,22 @@ namespace AwayFromHome
             // 1.0.14 was a store-page-only release (same DLL as 1.0.13). 1.0.15 moves CurrentVersion only:
             // rebuilt for Valheim 1.0.31 (network version 42), the zone anchor no longer generates
             // never-visited zones, and a trader watch-list leak is closed. Nothing on the wire changed.
-            CurrentVersion = "1.0.15",
-            MinimumRequiredVersion = "1.0.2"
+            // 1.0.16 moved neither number (CurrentVersion stayed "1.0.15" in the shipped DLL): languages, menus and the
+            // DvergrAllies leash rule, nothing on the wire.
+            // RAISED TO 1.0.17 FOR THE KEEPER STONE'S COST, the rule above applied: an older client would BEHAVE
+            // differently. Building is the client's own act (Player.PlacePiece takes the materials out of the local
+            // inventory, read from the local prefab's Piece.m_resources), and a 1.0.16 client has the old cost fixed in
+            // its code and no KeeperStoneCost entry to receive. Against a 1.0.17 server it would charge 10 Yellow
+            // Mushrooms for a stone that everybody else builds, and gets refunded, at the server's cost. The check runs
+            // both ways, so a 1.0.17 client is also kept off a 1.0.16 server, where its own cost setting would not be
+            // the one the other players pay.
+            CurrentVersion = "1.0.17",
+            MinimumRequiredVersion = "1.0.17"
         };
+
+        // 1.0.17: what a Keeper Stone costs when the server has not said otherwise. One place, read by Init below, by
+        // KeeperStone.ApplyCost as the fallback for a value with no usable entry, and by readme_gen.py for the store page.
+        public const string DefaultKeeperStoneCost = "Mushroom:10,Stone:10,SurtlingCore:5";
 
         public static ConfigEntry<bool> lockConfiguration;
 
@@ -85,6 +98,7 @@ namespace AwayFromHome
         public static ConfigEntry<float> claimIntervalSeconds;
         public static ConfigEntry<int> maxSitesPerPlayer;
         public static ConfigEntry<bool> adminBypass;
+        public static ConfigEntry<string> keeperStoneCost;
         public static ConfigEntry<float> livestockLeashMeters;
         public static ConfigEntry<float> maxLeashMeters;
         public static ConfigEntry<bool> autoFeed;
@@ -185,6 +199,13 @@ namespace AwayFromHome
             adminBypass = config.Bind("1 - General", "AdminBypass", true,
                 "Whether server admins are exempt from MaxSitesPerPlayer. On by default, matching the rest of this stable - an admin is the person who SETS the economy and routinely needs stones the limit would refuse (test sites, a server hub, a build they are fixing for someone else). This is enforced in both places the cap is: the hammer stops refusing placements, and the server tends every one of an admin's stones instead of the first few. Turn it off for a server where admins are expected to live under the same rule as everyone else. Note the honest limit of the mechanism: which stones are exempt is remembered ON THE STONE, so it survives the admin logging off - which also means a determined client running a patched assembly could stamp its own. MaxSitesPerPlayer is a courtesy dial for keeping the rotation short, not a security boundary, and never was.");
             configSync.AddConfigEntry(adminBypass);
+
+            // 1.0.17. Was fixed in code (10 Mushroom, 10 MushroomYellow, 5 SurtlingCore). A server's economy is the
+            // server's to set, and a dungeon-only mushroom was a poor gate for a piece meant for far outposts.
+            keeperStoneCost = config.Bind("1 - General", "KeeperStoneCost", DefaultKeeperStoneCost,
+                "What a Keeper Stone costs to build: item prefab names and amounts, written Name:amount and separated by commas, up to " + KeeperStone.MaxCostEntries + " items (the build panel has no room for more). Example: Mushroom:10,Stone:10,SurtlingCore:5. Use the PREFAB name, not the name shown in game (MushroomYellow, SurtlingCore, FineWood); a name the game does not know, an amount below 1 and a repeated item are skipped with a warning in the log, and if nothing usable is left the default cost is charged instead, so a typo can never make the stone free. Amounts stop at 999. Takes effect at once, with no restart, for everyone on the server. Two things to know before changing it on a world that already has stones: a stone always gives back the cost that is set when it is TAKEN DOWN, not what its builder paid, so raising the cost hands the owners of existing stones the difference; and the hammer only shows a piece to a player who has picked up each of its materials at least once, so an exotic material hides the stone from new players until they find one.");
+            configSync.AddConfigEntry(keeperStoneCost);
+            keeperStoneCost.SettingChanged += (_, __) => KeeperStone.ApplyCost();
 
             livestockLeashMeters = config.Bind("2 - Rotation", "LivestockLeashMeters", 12f,
                 new ConfigDescription(

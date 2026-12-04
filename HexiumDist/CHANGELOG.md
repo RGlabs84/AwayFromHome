@@ -1,5 +1,29 @@
 # Changelog — AwayFromHome
 
+## [1.0.17] — The Server Sets the Cost — 2026-12-04
+
+**Update the server and every client together.** `MinimumRequiredVersion` is raised from 1.0.2 to 1.0.17: building is the
+client's own act, so a 1.0.16 client would still charge the old cost fixed in its code. 1.0.17 and older copies refuse each
+other, both ways.
+
+### Changed
+
+- **A Keeper Stone costs 10 Mushroom, 10 Stone, 5 Surtling Core.** It was 10 Mushroom, 10 Yellow Mushroom, 5 Surtling Core:
+  a dungeon-only mushroom was a poor gate for a piece meant for far outposts.
+- **A stone taken down gives back the cost that is set at that moment**, not what its builder paid. A stone built on 1.0.16
+  or earlier therefore returns 10 Stone where it took 10 Yellow Mushrooms.
+
+### Added
+
+- **`KeeperStoneCost` (section 1 - General, server-synced): the server sets what a Keeper Stone costs.** Item prefab names and
+  amounts, written `Name:amount` and separated by commas, up to 4 items (the build panel has no room for more), amounts up to
+  999. Example: `Mushroom:10,Stone:10,SurtlingCore:5`. It takes effect at once for everyone on the server, with no restart, on
+  the hammer and on every stone already standing.
+- A name the game does not know, an amount below 1, a repeated item and a fifth item are skipped with a warning in the log. If
+  nothing usable is left, the default cost is charged, so a typo never makes the stone free.
+- Admins, before changing the cost on a world with stones: raising it hands the owners of existing stones the difference when
+  they take them down; and the hammer only shows a piece to a player who has picked up each of its materials once.
+
 ## [1.0.16] — Your Language, and DvergrAllies Workers — 2026-12-04
 
 Rebuilt against Valheim 1.0.32. `MinimumRequiredVersion` stays 1.0.2: nothing on the wire changed.
