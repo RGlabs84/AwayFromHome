@@ -490,6 +490,10 @@ namespace AwayFromHome
 
                 ClaimResult first = OwnershipClaim.ClaimPass(site.Pos, ZoneAnchor.Ring);
 
+                // After the claim (the stone is ours to write to) and before anything walks: the warning
+                // Snapshot decided on goes onto the stone's readout, or comes off it once the herd is home.
+                LivestockPin.RecordHerdVerdict(site.Id);
+
                 // NOW, and not one poll sooner, is it safe for anything to walk. The site is confirmed
                 // built, every animal's home has been read off the position it was actually left in
                 // rather than wherever it had got to while its pen was still instantiating, and the

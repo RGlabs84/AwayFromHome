@@ -13,6 +13,7 @@
   "afh_hover_supplying": "생산 시설 $1곳에 공급 중",
   "afh_hover_open": "보관함 열기",
   "afh_hover_setleash": "목줄 설정",
+  "afh_hover_herdoutside": "동물 $1마리가 모두 이 목줄 밖에 있어 관리인이 건드리지 않습니다 - 돌을 우리 안으로 옮기거나 목줄을 넓히세요",
   "afh_phase_idle": "대기",
   "afh_phase_loading": "불러오는 중",
   "afh_phase_claiming": "인수 중",

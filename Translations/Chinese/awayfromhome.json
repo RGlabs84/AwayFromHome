@@ -13,6 +13,7 @@
   "afh_hover_supplying": "正在供给 $1 个生产设施",
   "afh_hover_open": "打开储物",
   "afh_hover_setleash": "设置拴绳",
+  "afh_hover_herdoutside": "全部 $1 只动物都在拴绳范围外，看守者不会移动它们 - 请把守护石移到它们的围栏里，或放宽拴绳",
   "afh_phase_idle": "空闲",
   "afh_phase_loading": "加载中",
   "afh_phase_claiming": "接管中",

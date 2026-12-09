@@ -112,6 +112,39 @@ namespace AwayFromHome
         // bigger: the RETURN still targets the middle, so nothing accumulates at the edge.
         private const float StrayTolerance = 0.5f;
 
+        // A STONE STANDING AWAY FROM ITS PEN (1.0.18). Found on New Dawn, 2026-12-08: a player raised his
+        // stone in his workshop, 18-20m from his hen coop, so the default 12m leash did not reach the coop
+        // at all. Every visit counted all 13 hens as strays and carried them out of their coop to the
+        // stone - the exact opposite of the leash's purpose, repeated every ReclaimIntervalSeconds while he
+        // was away, so he logged in to loose hens every time.
+        //
+        // Escapes happen one or two animals at a time. A herd of several with NOT ONE animal inside the
+        // pen is not a breakout, it is a pen drawn in the wrong place - and the only party who can say
+        // where the pen really is, is the player. So such a herd is left exactly where it stands, the
+        // visit says so in the log, and the stone carries a warning on its readout until the leash or the
+        // stone is moved. A lone animal outside is still walked back: one animal cannot tell the two
+        // cases apart, and that is the case the leash exists for.
+        internal const int MisplacedHerdMinimum = 2;
+
+        /// <summary>On the stone: how many kept animals stood outside its leash with none inside, last visit. 0 or absent = fine.</summary>
+        public const string HerdOutsideKey = "afh_herd_outside";
+
+        // This visit's verdict, decided once in Snapshot from where the animals were left.
+        private static bool _herdOutside;
+        private static int _herdOutsideCount;
+
+        /// <summary>True while the visit has decided the whole herd lives outside this stone's leash.</summary>
+        public static bool HerdOutside => _herdOutside;
+
+        // WHERE ON THE Y AXIS A PUT-BACK ANIMAL LANDS (1.0.18). Vanilla's GetSolidHeight casts down from
+        // 1000m above (assembly_valheim.decompiled.cs:116783, heightMargin default 1000), so it returns the
+        // TOPMOST solid surface: the roof over a pen, or - New Dawn again - a stone floor 8.7m above the
+        // stone, where the hens were found. The ray now starts just above the stone's own base, so it can
+        // only find the floor the stone stands on (or something lower), and a spot whose floor is more than
+        // a step away from the stone's is refused rather than used.
+        private const int ReturnRayHeadroom = 2;       // metres above the stone's base the ray starts (int: vanilla's parameter)
+        private const float MaxFloorStep = 1.5f;       // how far a spot's floor may sit above or below the stone's
+
         // The pen for the site currently being held - centre, shape, size and rotation in one value. Cached
         // per visit in Snapshot so the sweep is not re-reading four ZDO keys once per animal per poll.
         private static PenArea _pen = PenArea.None;
@@ -246,10 +279,10 @@ namespace AwayFromHome
                     // the whole visit - the pin fighting itself, once per second, in the log.
                     if (!_pen.Contains(at)) continue;
 
-                    if (ZoneSystem.instance != null && ZoneSystem.instance.GetSolidHeight(at, out float h))
+                    if (FloorAt(at, _pen.Centre.y, out float h))
                         at.y = h;
                     else
-                        continue;                                  // no ground here - do not drop anything
+                        continue;                                  // no floor at the stone's level here - do not drop anything
 
                     if (IsSpotClear(at, moving)) return at;
                 }
@@ -257,10 +290,26 @@ namespace AwayFromHome
 
             // Everything is full, or the pen is too small/thin for any ring to fit inside it. Put the
             // animal at the stone rather than leaving it outside the pen - a crowded pen is a far smaller
-            // problem than an animal walking away, and the centre is the one point always inside.
+            // problem than an animal walking away, and the centre is the one point always inside. Its own
+            // height is already the stone's floor, so it is kept when the ray finds nothing better.
             Vector3 fallback = _pen.Centre;
-            if (ZoneSystem.instance != null && ZoneSystem.instance.GetSolidHeight(fallback, out float fh)) fallback.y = fh;
+            if (FloorAt(fallback, fallback.y, out float fh)) fallback.y = fh;
             return fallback;
+        }
+
+        /// <summary>
+        /// The floor under <paramref name="at"/> on the stone's own level: a ray from just above
+        /// <paramref name="floorY"/> straight down, never from the sky. False when there is none within a step.
+        /// </summary>
+        internal static bool FloorAt(Vector3 at, float floorY, out float height)
+        {
+            height = floorY;
+            if (ZoneSystem.instance == null) return false;
+            Vector3 from = new Vector3(at.x, floorY, at.z);
+            if (!ZoneSystem.instance.GetSolidHeight(from, out float h, ReturnRayHeadroom)) return false;
+            if (Mathf.Abs(h - floorY) > MaxFloorStep) return false;
+            height = h;
+            return true;
         }
 
         private static bool IsSpotClear(Vector3 at, ZDOID moving)
@@ -452,6 +501,8 @@ namespace AwayFromHome
                     Tracked.Add(zdo.m_uid);
                 }
 
+                JudgeHerd();
+
                 // NO PER-ANIMAL BOOKKEEPING HAPPENS HERE ANY MORE, and that is the whole saving. The old
                 // version recorded, adopted and re-homed a position on every animal on every visit, plus
                 // a rule for noticing that a player had moved one so its home could follow them. All of
@@ -473,7 +524,7 @@ namespace AwayFromHome
         /// <summary>Puts back anything that has wandered past the leash. Called repeatedly while held.</summary>
         public static void EnforceLeash()
         {
-            if (_pen.IsNone || Tracked.Count == 0) return;
+            if (_pen.IsNone || Tracked.Count == 0 || _herdOutside) return;
             Sweep("strayed outside the leash", quiet: true);
         }
 
@@ -488,11 +539,68 @@ namespace AwayFromHome
                 // half a metre would haul every animal on the site into a heap around the stone at the
                 // end of every single visit. The pen is the whole rule - inside it is fine, outside it
                 // is not - so the release sweep uses the same pen the visit did.
-                if (Tracked.Count > 0 && !_pen.IsNone) Sweep("drifted outside the leash", quiet: false);
+                if (Tracked.Count > 0 && !_pen.IsNone && !_herdOutside) Sweep("drifted outside the leash", quiet: false);
             }
             finally
             {
                 Tracked.Clear();
+                _herdOutside = false;
+                _herdOutsideCount = 0;
+            }
+        }
+
+        // Decides, once per visit and before anything is moved, whether this herd lives outside the leash.
+        // Read from the ZDO positions the animals were LEFT in (Snapshot runs after the settle and before
+        // the claim), so it judges the pen the player built, not one the keeper has already rearranged.
+        private static void JudgeHerd()
+        {
+            _herdOutside = false;
+            _herdOutsideCount = 0;
+            if (_pen.IsNone || ZDOMan.instance == null) return;
+
+            int inside = 0, outside = 0;
+            float nearest = float.MaxValue;
+            foreach (ZDOID id in Tracked)
+            {
+                ZDO zdo = ZDOMan.instance.GetZDO(id);
+                if (zdo == null || !zdo.IsValid()) continue;
+                if (IsWorkingAndFed(zdo)) continue;          // a Dvergr at its post is outside on purpose
+                float d = _pen.HowFarOutside(zdo.GetPosition());
+                if (d <= StrayTolerance) { inside++; continue; }
+                outside++;
+                if (d < nearest) nearest = d;
+            }
+
+            if (inside == 0 && outside >= MisplacedHerdMinimum)
+            {
+                _herdOutside = true;
+                _herdOutsideCount = outside;
+                Plugin.Log.LogWarning(
+                    $"AwayFromHome: all {outside} kept animal(s) at the stone at ({_pen.Centre.x:0}, {_pen.Centre.z:0}) stand outside its " +
+                    $"{_pen.Describe()} leash (the nearest {nearest:0.0}m out) and none inside - that is a stone away from its pen, not {outside} escapes, " +
+                    "so nothing is moved this visit. The owner can move the stone into the pen or widen its leash (Shift+E); the stone shows a warning until then.");
+            }
+        }
+
+        /// <summary>
+        /// Writes this visit's verdict onto the stone so its readout can warn the owner, or clears it once
+        /// the herd is back inside. Only when the keeper owns the stone, for the same reason as
+        /// SiteCensus.WriteMark: the stone's ZDO also carries the store's inventory.
+        /// </summary>
+        public static void RecordHerdVerdict(ZDOID siteId)
+        {
+            try
+            {
+                ZDO stone = ZDOMan.instance?.GetZDO(siteId);
+                if (stone == null || !stone.IsValid()) return;
+                int value = _herdOutside ? _herdOutsideCount : 0;
+                if (stone.GetInt(HerdOutsideKey, 0) == value) return;   // no revision bump for no change
+                if (stone.GetOwner() != ZDOMan.GetSessionID()) return;
+                stone.Set(HerdOutsideKey, value);
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogError($"AwayFromHome: recording the herd's place on the stone failed (non-fatal). Reason: {ex}");
             }
         }
 

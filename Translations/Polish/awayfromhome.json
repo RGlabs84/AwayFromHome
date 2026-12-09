@@ -13,6 +13,7 @@
   "afh_hover_supplying": "zaopatruje wytwórnie: $1",
   "afh_hover_open": "otwórz zapas",
   "afh_hover_setleash": "ustaw smycz",
+  "afh_hover_herdoutside": "wszystkie zwierzęta ($1) żyją poza tą smyczą, więc strażnik ich nie rusza - przenieś kamień do ich zagrody albo poszerz smycz",
   "afh_phase_idle": "bezczynny",
   "afh_phase_loading": "wczytywanie",
   "afh_phase_claiming": "przejmowanie",

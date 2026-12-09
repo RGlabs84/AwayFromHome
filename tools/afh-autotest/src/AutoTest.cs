@@ -169,6 +169,7 @@ namespace AFHAutoTest
                 yield return RunPhase("L", "9L: every word in ten languages, replies, overrides, the known-piece migration, screenshots", PhaseL);
                 yield return RunPhase("U", "menus schema v2: both windows move, remember, stay on screen, are modal, close right, one at a time", PhaseU);
                 yield return RunPhase("C", "1.0.17: the Keeper Stone's cost is the KeeperStoneCost setting", PhaseC);
+                yield return RunPhase("H", "1.0.18: a stone away from its pen leaves the herd be and warns; put-backs land on the stone's floor", PhaseH);
             }
             else { phase = "L"; Result("SKIP", "9L, menus and the cost", "not in a world (phase W failed)"); }
             phase = "end";

@@ -13,6 +13,7 @@
   "afh_hover_supplying": "abastece $1 productores",
   "afh_hover_open": "abrir la despensa",
   "afh_hover_setleash": "ajustar la correa",
+  "afh_hover_herdoutside": "los $1 animales viven fuera de esta correa, así que el guardián no los mueve - lleva la piedra dentro de su corral o amplía la correa",
   "afh_phase_idle": "inactivo",
   "afh_phase_loading": "cargando",
   "afh_phase_claiming": "reclamando",

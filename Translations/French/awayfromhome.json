@@ -13,6 +13,7 @@
   "afh_hover_supplying": "approvisionne $1 ateliers",
   "afh_hover_open": "ouvrir la réserve",
   "afh_hover_setleash": "régler la laisse",
+  "afh_hover_herdoutside": "les $1 animaux vivent tous hors de cette laisse, le gardien les laisse donc tranquilles - déplacez la pierre dans leur enclos, ou agrandissez la laisse",
   "afh_phase_idle": "inactif",
   "afh_phase_loading": "chargement",
   "afh_phase_claiming": "prise en charge",

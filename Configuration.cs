@@ -75,7 +75,10 @@ namespace AwayFromHome
             // Mushrooms for a stone that everybody else builds, and gets refunded, at the server's cost. The check runs
             // both ways, so a 1.0.17 client is also kept off a 1.0.16 server, where its own cost setting would not be
             // the one the other players pay.
-            CurrentVersion = "1.0.17",
+            // 1.0.18 moves CurrentVersion only: the leash leaves a herd that lives wholly outside it alone and warns
+            // on the stone, and put-back animals land on the stone's own floor. The keeper runs on the server; a
+            // 1.0.17 client still joins and only misses the warning line on the stone, so the floor stays 1.0.17.
+            CurrentVersion = "1.0.18",
             MinimumRequiredVersion = "1.0.17"
         };
 

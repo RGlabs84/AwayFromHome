@@ -13,6 +13,7 @@
   "afh_hover_supplying": "$1 か所の生産設備に補給中",
   "afh_hover_open": "貯蔵を開く",
   "afh_hover_setleash": "リードを設定",
+  "afh_hover_herdoutside": "$1 頭の動物はすべてこのリードの外にいるため、番人は動かしません - 石を囲いの中に移すか、リードを広げてください",
   "afh_phase_idle": "待機",
   "afh_phase_loading": "読み込み中",
   "afh_phase_claiming": "引き継ぎ中",

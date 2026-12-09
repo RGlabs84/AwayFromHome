@@ -13,6 +13,7 @@
   "afh_hover_supplying": "versorgt $1 Produktionsstätten",
   "afh_hover_open": "Vorrat öffnen",
   "afh_hover_setleash": "Leine einstellen",
+  "afh_hover_herdoutside": "alle $1 Tiere leben außerhalb dieser Leine, darum lässt der Hüter sie in Ruhe - setz den Stein in ihr Gehege oder vergrößere die Leine",
   "afh_phase_idle": "untätig",
   "afh_phase_loading": "lädt",
   "afh_phase_claiming": "übernimmt",

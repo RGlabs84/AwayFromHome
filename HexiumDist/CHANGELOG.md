@@ -1,5 +1,26 @@
 # Changelog — AwayFromHome
 
+## [1.0.18] — A Stone Away From Its Pen — 2026-12-08
+
+Server update; clients may stay on 1.0.17 (`MinimumRequiredVersion` stays 1.0.17). Reported on New Dawn: a player's 13 hens
+were out of their coop at every login, because his Keeper Stone stood 18-20 m from the coop, outside its own 12 m leash, and
+every visit carried the whole flock to the stone.
+
+### Fixed
+
+- **A herd that lives wholly outside the leash is left where it is.** When two or more kept animals are all outside the
+  stone's leash and none is inside, the keeper moves nothing that visit, logs a warning with the stone's position, and the
+  stone's readout shows a red line ("all N animals live outside this leash...") until the stone is moved into the pen or the
+  leash is widened. A visit that finds the herd inside clears it. One stray from a pen the stone sits in is still walked back.
+- **Put-back animals land on the stone's own floor.** The landing spot was found with a ray from 1000 m up, which stops on
+  the topmost surface: a roof over the pen, or an upper storey above the stone (the New Dawn hens ended up on a floor 8.7 m
+  above it). The ray now starts 2 m above the stone's base, and a spot whose floor is more than 1.5 m above or below the
+  stone's is skipped.
+
+### Added
+
+- Token `afh_hover_herdoutside` in all ten languages.
+
 ## [1.0.17] — The Server Sets the Cost — 2026-12-04
 
 **Update the server and every client together.** `MinimumRequiredVersion` is raised from 1.0.2 to 1.0.17: building is the

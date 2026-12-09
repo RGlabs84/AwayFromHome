@@ -13,6 +13,7 @@
   "afh_hover_supplying": "abastecendo $1 produtores",
   "afh_hover_open": "abrir o estoque",
   "afh_hover_setleash": "ajustar a coleira",
+  "afh_hover_herdoutside": "todos os $1 animais vivem fora desta coleira, então o guardião não os move - leve a pedra para dentro do cercado ou aumente a coleira",
   "afh_phase_idle": "ocioso",
   "afh_phase_loading": "carregando",
   "afh_phase_claiming": "assumindo",

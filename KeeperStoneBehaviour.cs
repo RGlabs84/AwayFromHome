@@ -76,6 +76,13 @@ namespace AwayFromHome
                 line += "\n" + AFHText.L("$afh_hover_store", stocked > 0 ? AFHText.L("$afh_hover_items", stocked.ToString()) : "<color=#d08080>" + AFHText.L("$afh_hover_empty") + "</color>")
                       + "   " + AFHText.L("$afh_hover_leash", pen.DescribeLocal());
 
+                // 1.0.18: the keeper found every kept animal outside this leash on its last visit and left
+                // them alone (LivestockPin.JudgeHerd). Said here, where the owner looks, in red, until the
+                // stone or the leash is moved and a visit finds the herd inside.
+                int herdOutside = _nview.GetZDO().GetInt(LivestockPin.HerdOutsideKey, 0);
+                if (herdOutside > 0)
+                    line += "\n<color=#e07070>" + AFHText.L("$afh_hover_herdoutside", herdOutside.ToString()) + "</color>";
+
                 // Only shown when there is actually something to restock. A player with a pen and no
                 // furnaces should not have to read a line about furnaces every time they look at their
                 // stone, and "supplying 0 producers" reads like a fault rather than an absence.

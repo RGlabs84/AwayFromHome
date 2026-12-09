@@ -1,7 +1,7 @@
 # run-autotest.ps1 [-Only LETTERS] [-Timeout SEC] [-Zip PATH] [-Keep] [-Dry]
 #
 # AwayFromHome's unattended in-game 9L test on WINDOWS. Copied from DvergrAllies' tools/dvergrallies-autotest/run-autotest.ps1 (2026-12-04).
-# The real Valheim client, WINDOWED 1280 x 720 (animation events must fire: a culled, graphics-less client may not run them), single-player world,
+# The real Valheim client, WINDOWED 1920 x 1080 (Autotester Standard v2.2; was 1280 x 720) (animation events must fire: a culled, graphics-less client may not run them), single-player world,
 # BepInEx 5.4.2360 + AwayFromHome (pure BepInEx) + the AFHAutoTest driver.
 #
 # IT IS ONE HEAVY JOB (a game client): one at a time on this machine, and only with the owner's go.
@@ -105,7 +105,7 @@ try {
     $env:AFH_AUTOTEST_SAVEDIR = "$Run\saves"
     $env:AFH_AUTOTEST_TRANSLATIONS = "$Mod\Translations"
     $cliArgs = @("--doorstop-enabled", "true", "--doorstop-target-assembly", "`"$ClientGame\BepInEx\core\BepInEx.Preloader.dll`"",
-        "-screen-fullscreen", "0", "-screen-width", "1280", "-screen-height", "720", "-logFile", "`"$Run\Player.log`"")
+        "-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080", "-logFile", "`"$Run\Player.log`"")
     $client = Start-Process "$ClientGame\valheim.exe" -ArgumentList $cliArgs -WorkingDirectory $ClientGame -PassThru
     Log "started the client (pid $($client.Id)); waiting for $Run\done.txt (up to $($Timeout + 180) s)"
     $t0 = Get-Date

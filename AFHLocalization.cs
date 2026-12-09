@@ -43,6 +43,7 @@ namespace AwayFromHome
             { "afh_hover_supplying", "supplying $1 producers" },
             { "afh_hover_open", "open the store" },
             { "afh_hover_setleash", "set the leash" },
+            { "afh_hover_herdoutside", "all $1 animals live outside this leash, so the keeper leaves them be - move the stone into their pen, or widen the leash" },
             // keeper phases
             { "afh_phase_idle", "idle" },
             { "afh_phase_loading", "loading" },

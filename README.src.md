@@ -24,18 +24,17 @@ The stone is not a signpost. It is the middle of the pen. It holds **{{gen slots
 
 ---
 
-{{rune ᛞ | NEW IN {{version}} | THE SERVER SETS THE COST | 8b1e1e}}
+{{rune ᛞ | NEW IN {{version}} | A STONE AWAY FROM ITS PEN | 8b1e1e}}
 
-**A Keeper Stone no longer needs a dungeon mushroom, and the server decides what it costs.**
+**The leash no longer drags a whole pen out to a stone that stands somewhere else.** Thanks to the New Dawn player whose hens kept turning up loose: his stone stood in his workshop, 18 m from the coop, so every visit carried the whole flock out of it.
 
-| You | It |
+| When | Now |
 |---|---|
-| **Build a Keeper Stone** | costs {{gen cost}}. The 10 Yellow Mushrooms are gone |
-| **Run a server** | {{key KeeperStoneCost}} sets the cost: item names and amounts, up to 4 items, changed live with no restart |
-| **Take a stone down** | it gives back the cost that is set at that moment |
-| **Mistype the setting** | the default cost is charged and the log says which entry was wrong; a typo never makes the stone free |
+| **Every kept animal is outside the leash** and none is inside (two or more) | nothing is moved. That is a stone away from its pen, not a breakout. The log says so, and the stone's readout shows a red line until you move the stone into the pen or widen the leash with Shift+E |
+| **One or two animals got out** of a pen the stone sits in | walked back inside, as before |
+| **An animal is put back** | it lands on the floor the stone stands on, never on a roof or an upper storey above it |
 
-🔹 **Update the server and every player together:** 1.0.17 and older versions do not join each other, because an older game would charge the old cost · 🔹 **A stone built before the update** gives back the new cost when it is taken down, not the Yellow Mushrooms it was built with
+🔹 **Server update only:** the keeper runs on the server, so a 1.0.17 player still joins a 1.0.18 server and only misses the red line on the stone · 🔹 **Put the stone in the middle of the pen** and fit the leash to the fence: that has always been the rule, and now a stone that breaks it says so instead of moving your animals
 
 ---
 {{rune ᚾ | BEFORE YOU INSTALL | READ THIS | b8860b}}
