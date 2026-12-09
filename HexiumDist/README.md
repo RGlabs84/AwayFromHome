@@ -3,7 +3,7 @@
 # 🏡 AwayFromHome
 
 ![ᚱ AWAYFROMHOME · YOUR PLACES KEEP LIVING](https://img.shields.io/badge/AWAYFROMHOME-YOUR_PLACES_KEEP_LIVING-8a5a2b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNEwzIDdMOCAxMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYmVhNDhhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
-![VERSION · 1.0.17](https://img.shields.io/badge/VERSION-1.0.17-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION · 1.0.18](https://img.shields.io/badge/VERSION-1.0.18-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![SERVER & CLIENT · INSTALL ON BOTH](https://img.shields.io/badge/SERVER_%26_CLIENT-INSTALL_ON_BOTH-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 | 📦 **8 slots** | 🐗 **12 m** | 🔥 **24 m** | 🌙 **Nobody online** |
@@ -20,18 +20,17 @@ The stone is not a signpost. It is the middle of the pen. It holds **8 slots** o
 
 ---
 
-![ᛞ NEW IN 1.0.17 · THE SERVER SETS THE COST](https://img.shields.io/badge/NEW_IN_1.0.17-THE_SERVER_SETS_THE_COST-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
+![ᛞ NEW IN 1.0.18 · A STONE AWAY FROM ITS PEN](https://img.shields.io/badge/NEW_IN_1.0.18-A_STONE_AWAY_FROM_ITS_PEN-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
-**A Keeper Stone no longer needs a dungeon mushroom, and the server decides what it costs.**
+**The leash no longer drags a whole pen out to a stone that stands somewhere else.** Thanks to the New Dawn player whose hens kept turning up loose: his stone stood in his workshop, 18 m from the coop, so every visit carried the whole flock out of it.
 
-| You | It |
+| When | Now |
 |---|---|
-| **Build a Keeper Stone** | costs 10 Mushrooms, 10 Stone, 5 Surtling Cores. The 10 Yellow Mushrooms are gone |
-| **Run a server** | `KeeperStoneCost` sets the cost: item names and amounts, up to 4 items, changed live with no restart |
-| **Take a stone down** | it gives back the cost that is set at that moment |
-| **Mistype the setting** | the default cost is charged and the log says which entry was wrong; a typo never makes the stone free |
+| **Every kept animal is outside the leash** and none is inside (two or more) | nothing is moved. That is a stone away from its pen, not a breakout. The log says so, and the stone's readout shows a red line until you move the stone into the pen or widen the leash with Shift+E |
+| **One or two animals got out** of a pen the stone sits in | walked back inside, as before |
+| **An animal is put back** | it lands on the floor the stone stands on, never on a roof or an upper storey above it |
 
-🔹 **Update the server and every player together:** 1.0.17 and older versions do not join each other, because an older game would charge the old cost · 🔹 **A stone built before the update** gives back the new cost when it is taken down, not the Yellow Mushrooms it was built with
+🔹 **Server update only:** the keeper runs on the server, so a 1.0.17 player still joins a 1.0.18 server and only misses the red line on the stone · 🔹 **Put the stone in the middle of the pen** and fit the leash to the fence: that has always been the rule, and now a stone that breaks it says so instead of moving your animals
 
 ---
 ![ᚾ BEFORE YOU INSTALL · READ THIS](https://img.shields.io/badge/BEFORE_YOU_INSTALL-READ_THIS-b8860b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxVjEzTTIgNUw4IDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q3YmM3OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
