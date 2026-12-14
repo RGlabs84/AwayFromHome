@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- AFHOffline (1.0.19): Order of Ops step 3, offline checks against the BUILT AwayFromHome.dll (no game, no Unity player).
+       Reads the store's blob reader and width rule with hand-made inventory blobs in vanilla's 1.0.32 layout.
+       Through the gate:  heavy.ps1 4G afh-offline dotnet run -project tools/afh-offline/AFHOffline.csproj -c Release
+       Exit 0 PASS, 1 FAIL. Never ships (AwayFromHome.csproj removes tools\**). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <OutputPath>bin/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <NoWarn>$(NoWarn);CS0618;CS0436</NoWarn>
+    <LibsTools>$(MSBuildProjectDirectory)/../../../libs-Tools</LibsTools>
+    <AfhDll>$(MSBuildProjectDirectory)/../../bin/Release/net48/AwayFromHome.dll</AfhDll>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.1" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="AwayFromHome"><HintPath>$(AfhDll)</HintPath><Publicize>true</Publicize><Private>true</Private></Reference>
+    <Reference Include="assembly_valheim"><HintPath>$(LibsTools)/assembly_valheim.dll</HintPath><Publicize>true</Publicize><Private>true</Private></Reference>
+    <Reference Include="assembly_utils"><HintPath>$(LibsTools)/assembly_utils.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="BepInEx"><HintPath>$(LibsTools)/BepInEx.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(LibsTools)/0Harmony.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(LibsTools)/UnityEngine.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(LibsTools)/UnityEngine.CoreModule.dll</HintPath><Private>true</Private></Reference>
+  </ItemGroup>
+</Project>

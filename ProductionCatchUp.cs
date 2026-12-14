@@ -69,6 +69,9 @@ namespace AwayFromHome
             return producer;
         }
 
+        /// <summary>1.0.19: stations whose start time was repaired (negative or in the future); read by the server smoke.</summary>
+        internal static int Repaired;
+
         /// <summary>Called ONCE per visit, after the claim - never during the hold, or it would double-count.</summary>
         public static void Credit(Vector3 pos, int ring)
         {
@@ -89,38 +92,70 @@ namespace AwayFromHome
 
                 foreach (ZDO zdo in Scratch)
                 {
-                    if (zdo == null || !zdo.Persistent) continue;
-                    if (!IsProducer(zdo)) continue;
+                    // 1.0.19: one station per try. Until 1.0.18 the try wrapped the whole loop, so one station that threw ended
+                    // the credit for every station after it at the site.
+                    try
+                    {
+                        if (zdo == null || !zdo.Persistent) continue;
+                        if (!IsProducer(zdo)) continue;
 
-                    // Writing s_startTime on a ZDO we do not own would be both rude and pointless - the
-                    // owner's own instance would overwrite it.
-                    if (zdo.GetOwner() != myId) continue;
+                        // Writing s_startTime on a ZDO we do not own would be both rude and pointless - the
+                        // owner's own instance would overwrite it.
+                        if (zdo.GetOwner() != myId) continue;
 
-                    long lastTend = zdo.GetLong(LastTendKey, 0L);
-                    zdo.Set(LastTendKey, nowReal);
+                        long lastTend = zdo.GetLong(LastTendKey, 0L);
+                        zdo.Set(LastTendKey, nowReal);
 
-                    // First time we have ever seen this piece. We have no idea how long it has been
-                    // sitting there, and inventing a number would hand out free production on the first
-                    // visit after installing the mod. Start the clock and credit nothing.
-                    if (lastTend <= 0L) continue;
+                        long startTicks = zdo.GetLong(ZDOVars.s_startTime, nowNet.Ticks);
 
-                    double realElapsed = (nowReal - lastTend) / (double)TimeSpan.TicksPerSecond;
-                    if (realElapsed <= 1d) continue;
+                        // 1.0.19, THE REPAIR. Vanilla's Smelter.GetDeltaTime does new DateTime(s_startTime) (Smelter.cs:377, 1.0.32)
+                        // and only then resets it to now (:379), so a negative start time throws on every update and the station
+                        // never produces again. 1.0.0-1.0.18 could write one (see the clamp below); a clock reset or a restored
+                        // world can leave one in the FUTURE, which vanilla would read as negative time. Either is set to now and
+                        // credited nothing, and the station runs again from its next update.
+                        if (startTicks < 0L || startTicks > nowNet.Ticks)
+                        {
+                            zdo.Set(ZDOVars.s_startTime, nowNet.Ticks);
+                            Repaired++;
+                            Vector3 at = zdo.GetPosition();
+                            Plugin.Log.LogWarning($"AwayFromHome: repaired a stuck station at ({at.x:0}, {at.z:0}): its start time was " +
+                                                  $"{(startTicks < 0L ? "before the world began" : "in the future")}, so it could not run; it runs again now, with no catch-up this time.");
+                            continue;
+                        }
 
-                    long startTicks = zdo.GetLong(ZDOVars.s_startTime, nowNet.Ticks);
-                    double vanillaDelta = (nowNet - new DateTime(startTicks)).TotalSeconds;
+                        // First time we have ever seen this piece. We have no idea how long it has been
+                        // sitting there, and inventing a number would hand out free production on the first
+                        // visit after installing the mod. Start the clock and credit nothing.
+                        if (lastTend <= 0L) continue;
 
-                    double credit = realElapsed - vanillaDelta;
-                    if (credit <= 1d) continue;                    // clock ran fine - players were on
-                    if (credit > MaxCreditSeconds) credit = MaxCreditSeconds;
+                        double realElapsed = (nowReal - lastTend) / (double)TimeSpan.TicksPerSecond;
+                        if (realElapsed <= 1d) continue;
 
-                    // Rewind the clock THIS PIECE sees. GetDeltaTime is (now - s_startTime), so moving
-                    // s_startTime back by `credit` makes vanilla's own next tick see the full elapsed
-                    // real time and process it with its own rules.
-                    zdo.Set(ZDOVars.s_startTime, startTicks - (long)(credit * TimeSpan.TicksPerSecond));
+                        double vanillaDelta = (nowNet - new DateTime(startTicks)).TotalSeconds;
 
-                    credited++;
-                    if (credit > biggest) biggest = credit;
+                        double credit = realElapsed - vanillaDelta;
+                        if (credit <= 1d) continue;                    // clock ran fine - players were on
+                        if (credit > MaxCreditSeconds) credit = MaxCreditSeconds;
+
+                        // 1.0.19, THE CLAMP. The world's clock (ZNet.GetTime, ZNet.cs:2812-2815) starts at 0 with the world, so on a
+                        // young world a rewind longer than the world is old put s_startTime below 0 and broke the station for good
+                        // (the repair above). Never rewind past the world's start.
+                        double age = startTicks / (double)TimeSpan.TicksPerSecond;
+                        if (credit > age) credit = age;
+                        if (credit <= 1d) continue;
+
+                        // Rewind the clock THIS PIECE sees. GetDeltaTime is (now - s_startTime), so moving
+                        // s_startTime back by `credit` makes vanilla's own next tick see the full elapsed
+                        // real time and process it with its own rules.
+                        zdo.Set(ZDOVars.s_startTime, Math.Max(0L, startTicks - (long)(credit * TimeSpan.TicksPerSecond)));
+
+                        credited++;
+                        if (credit > biggest) biggest = credit;
+                    }
+                    catch (Exception ex)
+                    {
+                        Plugin.Log.LogError($"AwayFromHome: crediting one station's production time failed (non-fatal; the others are still credited). Reason: {ex}");
+                    }
                 }
 
                 if (credited > 0 && Configuration.verboseLogging.Value)

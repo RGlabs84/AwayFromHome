@@ -325,11 +325,20 @@ namespace AwayFromHome
 
         // A floating tooltip at the cursor, last in the window (GUI.tooltip is set only after the hovered control drew),
         // kept inside the window and flipped above the cursor when there is no room below. Let It Grow's, as is.
+        // 1.0.19: GUI.tooltip is IMGUI's ONE global string, not the window's. Nothing ever cleared it, so with the mouse
+        // still, a closed window's tip was drawn by the next window (seen in the test client: the leash window's tip over
+        // the admin window). Each window now clears it first (BeginWindowTip), so a tip is drawn only when a control set it
+        // in this window's own pass; that also covers a window opening or closing. LastTipDrawn is for the autotest (U14).
         private static GUIStyle _tooltipStyle;
+        internal static string LastTipDrawn;
+        internal static int LastTipFrame = -1;
+
+        private static void BeginWindowTip() => GUI.tooltip = string.Empty;
 
         private static void DrawFloatingTooltip(Rect win)
         {
             if (string.IsNullOrEmpty(GUI.tooltip)) return;
+            if (Event.current.type == EventType.Repaint) { LastTipDrawn = GUI.tooltip; LastTipFrame = Time.frameCount; }
             if (_tooltipStyle == null)
             {
                 Texture2D bg = new Texture2D(1, 1);
@@ -360,6 +369,7 @@ namespace AwayFromHome
 
         private void DrawAdminWindow(int id)
         {
+            BeginWindowTip();
             Rect win = new Rect(0f, 0f, _adminRect.width, _adminRect.height);
             DrawWindowFitted(win, AFHText.L("$afh_ui_title"));
             Rect body = GiltFrameTheme.Body(win);
@@ -467,6 +477,7 @@ namespace AwayFromHome
 
         private void DrawLeashWindow(int id)
         {
+            BeginWindowTip();
             Rect win = new Rect(0f, 0f, _leashRect.width, _leashRect.height);
             DrawWindowFitted(win, AFHText.L("$afh_leash_title"));
             Rect body = GiltFrameTheme.Body(win);

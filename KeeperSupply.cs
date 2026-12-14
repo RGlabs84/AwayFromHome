@@ -23,7 +23,12 @@ namespace AwayFromHome
     //
     //     if (!IsItemAllowed(item.m_dropPrefab.name)) refuse;
     //     inventory.RemoveItem(item, 1);
-    //     m_nview.InvokeRPC("RPC_AddOre", item.m_dropPrefab.name);
+    //     m_nview.InvokeRPC("RPC_AddOre", item.m_dropPrefab.name, item.m_cheated);
+    //
+    // (1.0.19: the call carries TWO arguments, the name and the item's cheated flag: Register<string, bool> at
+    // Smelter.cs:115, sent at :225, RPC_AddOre(long sender, string name, bool cheated) at :277, Valheim 1.0.32, and
+    // already so in 1.0.31. Until 1.0.19 this file sent the name alone: the owner's handler threw reading the missing
+    // bool, after the ore had left the store, so every ore and barley the stone handed over was lost.)
     //
     // - copied from Smelter.OnAddOre, in that order, including the check BEFORE the removal. The order is
     // not stylistic. RPC_AddOre re-validates on arrival and silently drops anything it does not like, so
@@ -51,6 +56,10 @@ namespace AwayFromHome
         // Slower than the feeder's one second. Nothing about a furnace is urgent - it burns one item every
         // several seconds at best - and this walks a list and reads two ZDO fields per producer.
         private const float TickSeconds = 2f;
+
+        // 1.0.19: the hand-over guard's count (read by the server smoke's check P5) and its once-per-tick warning.
+        internal static int HandOverFailures;
+        private bool _handOverWarned;
 
         // How often the list of nearby producers is rebuilt. Buildings do not move, so this only has to be
         // often enough to notice a newly-built furnace or one that has just streamed in.
@@ -105,6 +114,7 @@ namespace AwayFromHome
 
         private void Tick()
         {
+            _handOverWarned = false;
             try
             {
                 if (!Configuration.restockProduction.Value) return;
@@ -119,7 +129,8 @@ namespace AwayFromHome
                 float reach = Configuration.productionReachMeters.Value;
                 if (reach <= 0f) return;                        // switched off by radius
 
-                Inventory inv = _store != null && _store.Container != null ? _store.Container.GetInventory() : null;
+                // 1.0.19: reloaded first, so this write cannot save over stacks a vacuum just put into the ZDO.
+                Inventory inv = _store != null ? _store.FreshInventory() : null;
                 if (inv == null || inv.NrOfItems() == 0)
                 {
                     // Nothing to give. The producer list is still worth keeping current, because the hover
@@ -163,6 +174,25 @@ namespace AwayFromHome
             }
         }
 
+        // 1.0.19: what a failed hand-over says. The game calls a station's handler through reflection, so a throw inside it arrives
+        // wrapped (TargetInvocationException: "Exception has been thrown by the target of an invocation", which tells an admin
+        // nothing); the innermost exception's own message is the cause. Only its message: the guard's warning names no exception
+        // type, so the word "Exception" appears in it only when a real exception's own text holds it.
+        private static string RootMessage(Exception ex)
+        {
+            while (ex.InnerException != null) ex = ex.InnerException;
+            return ex.Message;
+        }
+
+        // 1.0.19: the hand-over guard's put-back. The copy goes back into the stone's store, or onto the ground at the stone when
+        // the store is full; never nowhere. One method so the server smoke's P5b can skip it and show P5 able to fail.
+        private static bool PutBack(Inventory inv, ItemDrop.ItemData back, Vector3 stone)
+        {
+            if (inv.AddItem(back)) return true;
+            ItemDrop.DropItem(back, 1, stone + Vector3.up, Quaternion.identity);
+            return false;
+        }
+
         // ---- one producer ----
 
         private int TopUp(Smelter s, Inventory inv, int budget)
@@ -191,9 +221,42 @@ namespace AwayFromHome
                 // Read BEFORE the removal: RemoveItem can free the ItemData, and m_dropPrefab.name is the
                 // string the RPC validates against on the far side.
                 string prefabName = ore.m_dropPrefab.name;
+                bool cheated = ore.m_cheated;   // 1.0.19: the RPC's second argument (Smelter.cs:115/:225/:277, 1.0.32)
+
+                // 1.0.19, THE HAND-OVER GUARD. From 1.0.0 to 1.0.18 this sent RPC_AddOre with the name alone; the game's handler
+                // (Register<string, bool>) threw reading the missing bool AFTER the ore had left the store, so every item handed over
+                // was lost. The handler runs at once, inside InvokeRPC, because this process owns the station's ZDO (checked above:
+                // ZNetView.InvokeRPC -> ZRoutedRpc.InvokeRoutedRPC to the owner, which is us, so HandleRoutedRPC runs in the same call,
+                // ZNetView.cs:333, ZRoutedRpc.cs:130-132, 1.0.32); that is where the throw came from, and why it reaches us here.
+                // So no future failure of this call may lose an item: a copy is taken before the removal (stack 1; Clone is a
+                // MemberwiseClone, so m_cheated, quality and variant ride along), and it goes back into the store if the call throws,
+                // or if the station, which we own, did not queue it (RPC_AddOre returns silently on an item it does not allow,
+                // Smelter.cs:282-285; otherwise QueueOre always adds one, :293-298). Never a second send after a failure, so never a
+                // duplicate. The queue check is valid only while we own the station: if this ever runs for a remote owner, the
+                // packet is in flight, the queue cannot have grown yet, and putting the item back WOULD duplicate it - hence `local`.
+                ItemDrop.ItemData back = ore.Clone();
+                back.m_stack = 1;
+                bool local = view.IsOwner();
+                int before = s.GetQueueSize();
 
                 inv.RemoveItem(ore, 1);
-                view.InvokeRPC("RPC_AddOre", prefabName);
+                string failed = null;
+                try { view.InvokeRPC("RPC_AddOre", prefabName, cheated); }
+                catch (Exception ex) { failed = $"the call failed ({RootMessage(ex)})"; }
+                if (failed == null && local && s.GetQueueSize() != before + 1)
+                    failed = $"the station did not queue it (its queue went {before} -> {s.GetQueueSize()})";
+                if (failed != null)
+                {
+                    bool kept = PutBack(inv, back, transform.position);
+                    HandOverFailures++;
+                    if (!_handOverWarned)
+                    {
+                        _handOverWarned = true;
+                        Plugin.Log.LogWarning($"AwayFromHome: a Keeper Stone could not hand {prefabName} to {Utils.GetPrefabName(s.gameObject)}: {failed}. " +
+                                              $"The item {(kept ? "is back in the stone's store" : "was dropped at the stone (its store was full)")}; it will try again next tick.");
+                    }
+                    break;   // this station, this tick: no further tries, and never a re-send
+                }
 
                 queued++;
                 oreThisTick++;
@@ -222,8 +285,32 @@ namespace AwayFromHome
                         ItemDrop.ItemData f = inv.GetItem(fuelName);
                         if (f == null) break;
 
+                        // 1.0.19: the same hand-over guard as the ore above. RPC_AddFuel takes no argument (Register at Smelter.cs:116,
+                        // handler :364) and on the owner always adds exactly 1 (:366-369), so the fuel must have risen by one; if
+                        // the call fails or it did not, the copy goes back and this station is left alone this tick. No re-send.
+                        ItemDrop.ItemData fuelBack = f.Clone();
+                        fuelBack.m_stack = 1;
+                        bool fuelLocal = view.IsOwner();
+                        float fuelBefore = s.GetFuel();
+
                         inv.RemoveOneItem(f);
-                        view.InvokeRPC("RPC_AddFuel");
+                        string fuelFailed = null;
+                        try { view.InvokeRPC("RPC_AddFuel"); }
+                        catch (Exception ex) { fuelFailed = $"the call failed ({RootMessage(ex)})"; }
+                        if (fuelFailed == null && fuelLocal && s.GetFuel() < fuelBefore + 0.5f)
+                            fuelFailed = $"the station did not take it (its fuel went {fuelBefore:0.#} -> {s.GetFuel():0.#})";
+                        if (fuelFailed != null)
+                        {
+                            bool kept = PutBack(inv, fuelBack, transform.position);
+                            HandOverFailures++;
+                            if (!_handOverWarned)
+                            {
+                                _handOverWarned = true;
+                                Plugin.Log.LogWarning($"AwayFromHome: a Keeper Stone could not hand {fuelName} to {Utils.GetPrefabName(s.gameObject)}: {fuelFailed}. " +
+                                                      $"The item {(kept ? "is back in the stone's store" : "was dropped at the stone (its store was full)")}; it will try again next tick.");
+                            }
+                            break;
+                        }
 
                         fuel += 1f;
                         fuelThisTick++;

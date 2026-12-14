@@ -49,6 +49,16 @@ namespace AFHAutoTest
             Directory.CreateDirectory(Out);
             Directory.CreateDirectory(Img);
             if (float.TryParse(Environment.GetEnvironmentVariable("AFH_AUTOTEST_TIMEOUT") ?? "", NumberStyles.Float, IC, out float t) && t > 60f) timeoutSeconds = t;
+            Self = this;
+
+            // 1.0.19 two-party rig (run-mp.ps1): on the dedicated server the driver only sets the server's settings and saves on request.
+            if (MpRole == "server")
+            {
+                ErrorWatch.Install();
+                mainRoutine = StartCoroutine(MpServerMain());
+                StartCoroutine(Watchdog());
+                return;
+            }
 
             // Every character and world this run makes goes to the run's own save folder, never the owner's real saves.
             saveDir = Environment.GetEnvironmentVariable("AFH_AUTOTEST_SAVEDIR");
@@ -163,6 +173,15 @@ namespace AFHAutoTest
             Log($"saves go to {savePath}");
 
             yield return RunPhase("A", "boot", PhaseA);
+            if (!string.IsNullOrEmpty(MpTarget))
+            {
+                // 1.0.19 two-party rig: join the dedicated server instead of a single-player world (src/Multiplayer.cs).
+                yield return MpClientMain();
+                phase = "end";
+                ReportErrors(0, "log over the whole run");
+                yield return Quit();
+                yield break;
+            }
             yield return RunPhase("W", "into a single-player world", EnterWorld);
             if (inWorld && Player.m_localPlayer != null)
             {
@@ -170,6 +189,7 @@ namespace AFHAutoTest
                 yield return RunPhase("U", "menus schema v2: both windows move, remember, stay on screen, are modal, close right, one at a time", PhaseU);
                 yield return RunPhase("C", "1.0.17: the Keeper Stone's cost is the KeeperStoneCost setting", PhaseC);
                 yield return RunPhase("H", "1.0.18: a stone away from its pen leaves the herd be and warns; put-backs land on the stone's floor", PhaseH);
+                yield return RunPhase("S", "1.0.19: the store the server sizes, the admin refusal, and the README v4.1 shots", PhaseS);
             }
             else { phase = "L"; Result("SKIP", "9L, menus and the cost", "not in a world (phase W failed)"); }
             phase = "end";

@@ -1,0 +1,8 @@
+# 1.0.19: pin line endings (libs-Tools HEXIUM-AND-THUNDERSTORE-PUBLISHING-FACTS.md, "A rewritten line ending changes the DLL";
+# as ALICE dac49a4 after VikingOS 62ca71ed). Every checkout writes CRLF, so the DLL depends on the commit, not on who rewrote a file.
+* text=auto eol=crlf
+*.sh text eol=lf
+# The store files are LF, as every package before the pin shipped them: the forge writes README.md with LF and --check-shots-live
+# compares the page on disk with what it forges; the fold zips manifest, CHANGELOG and LICENSE as they are on disk.
+HexiumDist/*.md text eol=lf
+HexiumDist/*.json text eol=lf

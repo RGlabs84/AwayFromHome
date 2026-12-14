@@ -1,6 +1,62 @@
-# Changelog — AwayFromHome
+# Changelog
 
-## [1.0.18] — A Stone Away From Its Pen — 2026-12-08
+## [1.0.19] - A Store the Server Sizes (2026-12-13)
+
+Server AND client update: `MinimumRequiredVersion` is now 1.0.19, so a 1.0.18 player is refused by a 1.0.19 server (and the
+other way round). Needs Wonderland 1.13.1 or later on the server for the vacuum part; without Wonderland nothing changes but the
+size and the admin panel's guard.
+
+### Added
+
+- **The server sets the store's size.** New synced, server-locked settings `StoreWidth` and `StoreHeight` (section
+  "1 - General"; 4 by 2 unless the server says otherwise; 1 to 8 each). Raising them widens every stone's store, built ones
+  included, the next time each loads. Lowering the width never cuts a column off a stone that holds something in it: that stone
+  stays as wide as its furthest stack until it is emptied, and only new or empty stones get the narrower store. Lowering the
+  height is always safe (a stack in a lower row keeps its row). Restart the server after a change: Wonderland reads each chest's
+  size once, at startup.
+- **Wonderland's vacuum fills the Keeper Stone like any chest** (Wonderland 1.13.1 and later). The stone's prefab now carries
+  its store as an inactive template child `AFH_Store`, which is what a mod that lists container prefabs reads; a placed stone
+  reuses that child, so there is still exactly one store per stone.
+- **The serving the stone puts out for its animals is marked** (`afh_serving_of` on the item), and Wonderland's vacuum leaves
+  it on the ground.
+
+### Fixed
+
+- **What the stone hands to a smelter, kiln or windmill now arrives.** Since a game update, every ore, wood, barley, flax or sap
+  the Keeper Stone's restocker handed to a smelter, blast furnace, kiln, windmill, spinning wheel or eitr refinery was taken out
+  of the store and lost on the way: the station never received it. Coal and other fuel were not affected. The stone now hands them over the way
+  your own hand does, and they go into the station's queue. If a station ever refuses one, the stone keeps it in its store.
+- **A smelter, kiln or windmill on a young world no longer stops working for good after the stone catches it up.** Catching
+  up the time an empty server stood still could set a station's clock to before the world began, and from then on it never ran
+  again. The catch-up now never reaches past the world's start, and a station that had stopped this way is started again the
+  next time the keeper visits.
+- **The admin panel no longer deletes a stocked stone.** The guard counted the store's items by reading a byte array as text,
+  so it always counted 0 and let a stone be removed with everything in it, though it said "empty it first". It now reads the
+  store as the game saves it and refuses a stone that holds anything.
+- **The feeder and the furnace restocker read the store fresh before they take from it**, so a stack another mod wrote into
+  the stone a moment earlier (a vacuum) is not saved over and lost.
+- **A closed window's tooltip no longer shows in the next one.** If you closed the leash window (or the admin panel) without
+  moving the mouse and then opened the other, the tip you had last hovered stayed on screen inside the new window, in whatever
+  language it was written in, until the mouse moved. Each window now starts with no tip and shows only the one for the control
+  under the pointer.
+- **The leash outline follows the sliders while you look at the stone.** After Shift+E, with the crosshair still on the stone, the
+  outline on the ground kept showing the saved pen, not the one on the sliders, because the stone's readout put the saved pen
+  back every frame. Looking away showed the right one. The open window now drives the outline on its own, and Cancel puts the
+  saved pen back at once.
+- **On a dedicated server, a newly raised stone counts within seconds.** Before, a newly raised stone could take up to five
+  minutes to count toward the per-player limit and to appear in the admin list on a dedicated server (the server only found it
+  at its next stone scan, `StoneScanIntervalSeconds`). Your game now asks the server to look again a moment later; the server
+  decides, and looks at most once every 10 seconds however often it is asked.
+- **The server checks who really sent an admin removal or a leash change.** It used to trust the sender named inside the
+  message, which a modified game could set to someone else's; a message that claims another sender is now dropped.
+
+### Changed
+
+- The version check is raised to 1.0.19 (an older copy would cut the extra columns off a wider store).
+- The shared ServerSync (`libs-Tools`) is linked instead of a private copy (the two were identical).
+- The store page is README schema v4.1, with screenshots.
+
+## [1.0.18] - A Stone Away From Its Pen (2026-12-08)
 
 Server update; clients may stay on 1.0.17 (`MinimumRequiredVersion` stays 1.0.17). Reported on New Dawn: a player's 13 hens
 were out of their coop at every login, because his Keeper Stone stood 18-20 m from the coop, outside its own 12 m leash, and
@@ -21,7 +77,7 @@ every visit carried the whole flock to the stone.
 
 - Token `afh_hover_herdoutside` in all ten languages.
 
-## [1.0.17] — The Server Sets the Cost — 2026-12-04
+## [1.0.17] - The Server Sets the Cost (2026-12-04)
 
 **Update the server and every client together.** `MinimumRequiredVersion` is raised from 1.0.2 to 1.0.17: building is the
 client's own act, so a 1.0.16 client would still charge the old cost fixed in its code. 1.0.17 and older copies refuse each
@@ -45,7 +101,7 @@ other, both ways.
 - Admins, before changing the cost on a world with stones: raising it hands the owners of existing stones the difference when
   they take them down; and the hammer only shows a piece to a player who has picked up each of its materials once.
 
-## [1.0.16] — Your Language, and DvergrAllies Workers — 2026-12-04
+## [1.0.16] - Your Language, and DvergrAllies Workers (2026-12-04)
 
 Rebuilt against Valheim 1.0.32. `MinimumRequiredVersion` stays 1.0.2: nothing on the wire changed.
 
@@ -74,7 +130,7 @@ Rebuilt against Valheim 1.0.32. `MinimumRequiredVersion` stays 1.0.2: nothing on
   follow or stay, and every other animal, are leashed exactly as before. Read from the Dvergr's own ZDO;
   neither mod needs the other.
 
-## [1.0.15] — Valheim 1.0.31 — 2026-11-27
+## [1.0.15] - Valheim 1.0.31 (2026-11-27)
 
 Rebuilt against Valheim 1.0.31 (network version 42). `MinimumRequiredVersion` stays 1.0.2: nothing on the
 wire changed, so any copy from 1.0.2 up still joins any other.
@@ -95,14 +151,14 @@ wire changed, so any copy from 1.0.2 up still joins any other.
   the code. It now names the `Trader.Start` and `SnapToGround` patches, and says that finished bars on
   the ground need a base nearby to survive an hour unattended.
 
-## [1.0.14] — One Page for Every Store — 2026-11-12
+## [1.0.14] - One Page for Every Store (2026-11-12)
 
 ### Changed
 
 - The store page was rewritten in the new layout and is now the same on every store; the website link now goes to https://ravenirongames.com/.
 - No change to the mod: `AwayFromHome.dll` is the same file as in 1.0.13.
 
-## [1.0.13] — Valheim 1.0.21 — 2026-11-01
+## [1.0.13] - Valheim 1.0.21 (2026-11-01)
 
 Rebuilt against Valheim 1.0.21 (network version 41) and re-verified: static reference check on both the
 client and the dedicated server, plus a headless 1.0.21 dedicated-server boot. The zone-anchor, sector,
@@ -116,7 +172,7 @@ revisioned cheat flag, the new player-save trailer, the network-version gate) an
 - The package now declares BepInExPack_Valheim 5.4.2360.
 - The duplicate-terrain-compiler warning no longer names a pinned Valheim patch version.
 
-## [1.0.12] — Valheim 1.0.16 — 2026-09-25
+## [1.0.12] - Valheim 1.0.16 (2026-09-25)
 
 Rebuilt against Valheim 1.0.16 and re-verified: static reference check on both the client and the
 dedicated server, plus a headless 1.0.16 dedicated-server boot. `MinimumRequiredVersion` stays 1.0.2;
@@ -128,7 +184,7 @@ nothing on the wire changed.
   whichever compiler holds more terrain operations) and logs both operation counts. The same-ZDO
   protection is unchanged.
 
-## [1.0.11] — Valheim 1.0.7
+## [1.0.11] - Valheim 1.0.7
 
 Server-side only in effect; `MinimumRequiredVersion` stays 1.0.2. A 1.0.10 client joining a 1.0.11
 server logs one "unknown config entry" warning for the new setting and is otherwise unaffected.
@@ -163,7 +219,7 @@ server logs one "unknown config entry" warning for the new setting and is otherw
   objects today; this is the guard for the 20,000-piece base nobody has built yet. The same cap ships
   in LetItGrow 0.2.8. Full account: `libs-Tools/IMPLEMENTATIONS/ZoneAnchor.md`, addendum 2026-09-14.
 
-## [1.0.10] — Valheim 1.0.7
+## [1.0.10] - Valheim 1.0.7
 
 ### Fixed
 
@@ -173,7 +229,7 @@ server logs one "unknown config entry" warning for the new setting and is otherw
   land. `MinimumRequiredVersion` stays 1.0.2; this is a build-menu grouping only, read locally by
   each client, and was never part of the prefab or the wire.
 
-## [1.0.9] — Valheim 1.0.7
+## [1.0.9] - Valheim 1.0.7
 
 - Requires BepInExPack Valheim **5.4.2350** or newer (the Valheim 1.0 pack; older packs can take the chainloader down on 1.0's Unity 6). The manifest dependency was raised to match.
 
@@ -215,7 +271,7 @@ clients should move to 1.0.9 together with the game update.
 - **The sector subscription's distant band follows the live far simulation distance** (the removed
   `m_activeDistantArea`, 2 by default on 1.0 where the old field was 1 in code).
 
-## [1.0.8] — The Zone That Would Not Stay
+## [1.0.8] - The Zone That Would Not Stay
 
 Server-side only. Clients on 1.0.2 or later keep joining; nothing on the wire changed.
 
@@ -247,7 +303,7 @@ memory never came back.
   breaking a stone still triggers an immediate re-scan) and re-claim pass 5 s → 10 s. Existing config
   files keep their values; these are the numbers a fresh install gets.
 
-## [1.0.7] — The Zone That Was Listed Twice
+## [1.0.7] - The Zone That Was Listed Twice
 
 A Keeper Stone and a LetItGrow Scarecrow farm shared one zone on a live server. Both mods keep a site
 loaded the same way - by handing the game's object streamer that zone's objects from a hook on the same
@@ -273,7 +329,7 @@ base, one tick.
   defence in depth behind it. Neither mod needs the other installed.
 - Minimum client version stays 1.0.2: the fix is server-side, nobody is locked out.
 
-## [1.0.6] — The Texture Was Never the Problem
+## [1.0.6] - The Texture Was Never the Problem
 
 Two releases adjusted the Keeper Stone's texture — 1.0.4 brightened it, 1.0.5 flattened its contrast — and
 the stone still came out as a patchwork of hard-edged blue, cream and black. Both were treating a symptom.
@@ -292,7 +348,7 @@ from 1.0.4 and 1.0.5 are switched off, and the stone looks like its approved ren
 **No version wall**, as with the last two — this is how a client draws the stone, nothing about the piece
 itself changes, so an older client simply keeps its old look.
 
-## [1.0.5] — No More Black, No More White
+## [1.0.5] - No More Black, No More White
 
 1.0.4 raised the dark end of the Keeper Stone's texture, and in shade that worked. In daylight the same
 change made it worse the other way: lifting a texture whose colour is split between near-black patches and
@@ -311,7 +367,7 @@ and nothing at all sits in the blown-out top fifth.
 **No version wall**, same as 1.0.4 — one texture inside the mod's own bundle, no change to the piece
 itself, so an older client renders the previous look and nothing breaks.
 
-## [1.0.4] — The Stone Comes Out of the Dark
+## [1.0.4] - The Stone Comes Out of the Dark
 
 ### 🍄 It was too dark to see, and that was measurable
 
@@ -337,7 +393,7 @@ for the game it was going into.
 **No version wall.** This is one texture inside the mod's own bundle. An older client resolves the stone
 perfectly and simply renders the darker version it already has.
 
-## [1.0.3] — The Terrain Storm Was Ours
+## [1.0.3] - The Terrain Storm Was Ours
 
 ### 🌍 A site now waits for ground before it builds on it
 
@@ -360,7 +416,7 @@ the vanilla bug is still real and other things can still trip it; it should simp
 **Server-side only.** The keeper only ever runs on the server, so this changes nothing a client does, and
 old clients are not locked out — the version floor stays where 1.0.2 put it.
 
-## [1.0.2] — One Furnace for Every Ore, and a Stone That Shows Its Own Colours
+## [1.0.2] - One Furnace for Every Ore, and a Stone That Shows Its Own Colours
 
 ### 🔥 The blast furnace takes every ore the smelter does
 
@@ -400,7 +456,7 @@ newer client putting copper into a blast furnace on an older server would watch 
 arrive nowhere. Old and new are kept apart rather than risking it. (The new look needs no bump on its own
 account: the stone's identity is unchanged, and an old client simply renders the previous texture.)
 
-## [1.0.1] — A Better-Looking Relic, and Two More Slots
+## [1.0.1] - A Better-Looking Relic, and Two More Slots
 
 The stone's shape and its storage, both revisited.
 
@@ -435,7 +491,7 @@ client together; an old client is refused rather than risking a stone it cannot 
 above is pure behaviour, no prefab involved, and rides along in the same release rather than needing the
 bump on its own account.)
 
-## [1.0.0] — The Keeper Stone
+## [1.0.0] - The Keeper Stone
 
 The first public release.
 

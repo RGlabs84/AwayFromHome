@@ -70,13 +70,19 @@ def cost(forge):
     return ", ".join(f"{count} {ITEM_NAMES[item]}" for item, count in _cost_parts())
 
 
-def _slots():
+def _size():
     src = _read("KeeperStore.cs")
-    w = re.search(r"const int Width\s*=\s*(\d+)", src)
-    h = re.search(r"const int Height\s*=\s*(\d+)", src)
+    # 1.0.19: the size is the server's (StoreWidth/StoreHeight); the page quotes the defaults
+    w = re.search(r"const int DefaultWidth\s*=\s*(\d+)", src)
+    h = re.search(r"const int DefaultHeight\s*=\s*(\d+)", src)
     if not (w and h):
-        raise SystemExit("readme_gen: KeeperStore Width/Height not found")
-    return int(w.group(1)) * int(h.group(1))
+        raise SystemExit("readme_gen: KeeperStore DefaultWidth/DefaultHeight not found")
+    return int(w.group(1)), int(h.group(1))
+
+
+def _slots():
+    w, h = _size()
+    return w * h
 
 
 def slots(forge):
@@ -107,7 +113,7 @@ def ledger(forge):
         "| What | Out of the box |",
         "|---|---|",
         f"| 🍄 **A Keeper Stone** costs | {cost(forge)}, all back when you take it down |",
-        f"| 📦 **Slots** | {_slots()} |",
+        f"| 📦 **Slots** | {_slots()} ({_size()[0]} × {_size()[1]}; the server may set 1 to 8 each way) |",
         f"| 🐗 **A new stone's leash** | a {_n(_default('LivestockLeashMeters'))} m circle |",
         f"| 🔥 **Furnace reach** | {_n(_default('ProductionReachMeters'))} m |",
         f"| 🪨 **Stones per character** | {_n(_default('MaxSitesPerPlayer'))} |",

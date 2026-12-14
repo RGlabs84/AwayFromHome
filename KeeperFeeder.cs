@@ -237,7 +237,8 @@ namespace AwayFromHome
 
         private void Serve(ZDO stone, List<Character> hungry)
         {
-            Inventory inv = _store != null && _store.Container != null ? _store.Container.GetInventory() : null;
+            // 1.0.19: reloaded first, so this write cannot save over stacks a vacuum just put into the ZDO.
+            Inventory inv = _store != null ? _store.FreshInventory() : null;
             if (inv == null) return;
 
             ScratchItems.Clear();
@@ -272,7 +273,11 @@ namespace AwayFromHome
 
                 ZNetView dropView = drop.GetComponent<ZNetView>();
                 if (dropView != null && dropView.GetZDO() != null)
+                {
                     stone.Set(ServingKey, dropView.GetZDO().m_uid);
+                    // 1.0.19, the Wonderland contract: a vacuum leaves a marked serving on the ground for the animals.
+                    KeeperStore.MarkServing(dropView.GetZDO(), stone);
+                }
 
                 inv.RemoveOneItem(item);
 

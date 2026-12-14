@@ -1,14 +1,16 @@
 <!-- README schema v3 -->
 <!-- README schema v3.1 -->
+<!-- README schema v4 -->
+<!-- README schema v4.1 -->
 # 🏡 AwayFromHome
 
 ![ᚱ AWAYFROMHOME · YOUR PLACES KEEP LIVING](https://img.shields.io/badge/AWAYFROMHOME-YOUR_PLACES_KEEP_LIVING-8a5a2b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNEwzIDdMOCAxMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYmVhNDhhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
-![VERSION · 1.0.18](https://img.shields.io/badge/VERSION-1.0.18-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION · 1.0.19](https://img.shields.io/badge/VERSION-1.0.19-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![SERVER & CLIENT · INSTALL ON BOTH](https://img.shields.io/badge/SERVER_%26_CLIENT-INSTALL_ON_BOTH-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 | 📦 **8 slots** | 🐗 **12 m** | 🔥 **24 m** | 🌙 **Nobody online** |
 |:-:|:-:|:-:|:-:|
-| of food, ore and coal | leash a new stone draws | its reach for furnaces | and the place still lives |
+| of food, ore and coal (the server sets the size) | leash a new stone draws | its reach for furnaces | and the place still lives |
 
 > *"A farm is not its walls, Viking. A farm is whoever fills the trough while you are three fjords away."*
 
@@ -16,21 +18,30 @@
 
 Put a **Keeper Stone** in the middle of a pen, a smelting yard or a workshop. A rotating keeper visits it on your behalf: it claims the ground, holds it long enough for real progress to land, and lets go again. Boars tame. Wolves breed. Kilns burn down their ore. You are somewhere else in the same world, doing as you please.
 
-The stone is not a signpost. It is the middle of the pen. It holds **8 slots** of supplies, **puts food out** when the animals are hungry, **reloads your furnaces**, and draws the **leash** your livestock are kept inside, which you set yourself by looking at the stone and dragging a slider.
+The stone is not a signpost. It is the middle of the pen. It holds **8 slots** of supplies (or as many as the server sets), **puts food out** when the animals are hungry, **reloads your furnaces**, and draws the **leash** your livestock are kept inside, which you set yourself by looking at the stone and dragging a slider.
+
+![A mushroom-capped Keeper Stone in the middle of four tamed boars, its round leash outline on the grass](https://raw.githubusercontent.com/RGlabs84/AwayFromHome/v1.0.19/screenshots/01-hero.jpg)
+
+*Raise a Keeper Stone in the middle of the pen, walk away, and the pen keeps living.*
 
 ---
 
-![ᛞ NEW IN 1.0.18 · A STONE AWAY FROM ITS PEN](https://img.shields.io/badge/NEW_IN_1.0.18-A_STONE_AWAY_FROM_ITS_PEN-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
+![ᛞ NEW IN 1.0.19 · A STORE THE SERVER SIZES](https://img.shields.io/badge/NEW_IN_1.0.19-A_STORE_THE_SERVER_SIZES-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
-**The leash no longer drags a whole pen out to a stone that stands somewhere else.** Thanks to the New Dawn player whose hens kept turning up loose: his stone stood in his workshop, 18 m from the coop, so every visit carried the whole flock out of it.
+**The Keeper Stone's store is now the server's to size, and Wonderland's vacuum fills it like any chest.**
 
-| When | Now |
+| What | Now |
 |---|---|
-| **Every kept animal is outside the leash** and none is inside (two or more) | nothing is moved. That is a stone away from its pen, not a breakout. The log says so, and the stone's readout shows a red line until you move the stone into the pen or widen the leash with Shift+E |
-| **One or two animals got out** of a pen the stone sits in | walked back inside, as before |
-| **An animal is put back** | it lands on the floor the stone stands on, never on a roof or an upper storey above it |
+| **The store's size** | set by the server: `StoreWidth` columns by `StoreHeight` rows, 4 by 2 unless the server says otherwise, 1 to 8 each. Restart the server after changing it. A stone never loses a column it holds something in: it stays that wide until it is emptied |
+| **Wonderland's vacuum** (1.13.1 and later) | tops up a stocked stone like any other chest. The serving the stone puts out for the animals is left on the ground for them |
+| **Crafting and building with Wonderland** (1.13.1 and later) | the stone's store is a source like any chest: crafting or building within 20 m of the station can use up food you stocked for the animals |
+| **Removing a stocked stone from the admin panel** | refused, as the panel always said. It said "empty it first", but it let a stocked stone be deleted with everything in it |
 
-🔹 **Server update only:** the keeper runs on the server, so a 1.0.17 player still joins a 1.0.18 server and only misses the red line on the stone · 🔹 **Put the stone in the middle of the pen** and fit the leash to the fence: that has always been the rule, and now a stone that breaks it says so instead of moving your animals
+![A Keeper Stone's store open at six columns by three rows, a full row of food and a column of ore](https://raw.githubusercontent.com/RGlabs84/AwayFromHome/v1.0.19/screenshots/02-store-size.jpg)
+
+*A store the server set to 6 by 3, open like any chest.*
+
+🔹 **Update the server and every client together:** a 1.0.18 player is refused by a 1.0.19 server, because an older copy would cut the extra columns off a wider store · 🔹 **Without Wonderland** nothing changes but the size and the admin panel's guard
 
 ---
 ![ᚾ BEFORE YOU INSTALL · READ THIS](https://img.shields.io/badge/BEFORE_YOU_INSTALL-READ_THIS-b8860b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxVjEzTTIgNUw4IDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q3YmM3OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
@@ -39,6 +50,7 @@ The stone is not a signpost. It is the middle of the pen. It holds **8 slots** o
 |---|---|---|
 | 🛑 | you play on a **dedicated server** | install AwayFromHome **on the server as well as every client**. The Keeper Stone is a new build piece, and a Valheim server **permanently deletes** an object it cannot resolve: a server without the mod silently destroys every stone and everything stored in it. |
 | 🤝 | you **update** | update the server and every client together. From 1.0.17 this is enforced: an older copy and a newer one do not join each other. |
+| 📦 | you change `StoreWidth` or `StoreHeight` | restart the server. Wonderland reads each chest's size once, when the server starts. |
 | 🔥 | you ever turn `BlastFurnaceAcceptsAllOres` off, or remove the mod | empty your blast furnaces first. Vanilla cannot name an ore it has no recipe for, so anything left queued is discarded, not dropped. |
 | 🐗 | you run **PetPantry** | pick one feeder: leave the stone's slots empty, or remove PetPantry. Running both only costs you food. |
 | ⏳ | you are the **admin** | keep a full rotation of every stone under about **55 minutes**, or furnaces start losing production between visits. `MaxSitesPerPlayer` is the dial. |
@@ -53,7 +65,7 @@ The stone is not a signpost. It is the middle of the pen. It holds **8 slots** o
 |---|---|
 | **Build it** with the hammer (**Crafting** tab, no crafting station needed) | 10 Mushrooms, 10 Stone, 5 Surtling Cores unless the server set another cost, all back when you take it down |
 | **Look at it** | says where it stands, whether the keeper is there now, who raised it, what is in its slots, its leash, and how many furnaces it keeps stocked |
-| **E** | opens its **8 slots**, exactly like a chest |
+| **E** | opens its store, exactly like a chest: **8 slots**, or the size the server set |
 | **Shift+E** | sets its leash, with the outline drawn live on the ground |
 | **Knock it down** | the site leaves the rotation; whatever was in the slots spills on the ground, as from a chest |
 
@@ -65,6 +77,8 @@ Three broad caps erupt from a strapped, iron-banded stalk, and something under t
 **Put it in the middle of the pen**, not off at the gate. Everything the stone does is measured from where it stands: the food comes out at its feet, the furnaces it reloads are measured from it, and the leash is drawn around it. No crafting station is needed on purpose: the stone belongs at the far-flung outpost, not only where you already live.
 
 **The slots.** Food in one half, ore and coal in the other, and one stone runs a whole yard. The contents are stored on the stone, so they save with it, survive a server restart, and are the same slots for everyone. An empty stone is a normal resting state; it never deletes itself. **The slots open for anyone who can walk up to the stone**, like an unlocked chest (or as your ward decides, if the stone stands inside one). Only the leash is kept to the stone's owner and to admins.
+
+**With Wonderland 1.13.1 or later on the server, the store is also a crafting and building source**, like any chest: a workbench, cauldron or build within 20 m of the station can take from it, and that includes food you stocked for the animals. Keep the pen's food in a stone away from your crafting stations if you want it left for them.
 
 There is no menu for a regular player, and none is needed. Admins get a panel on **F7** (chapter VII).
 
@@ -166,6 +180,16 @@ Turn it off with `CreditOfflineProduction` for strictly vanilla timing, and acce
 | **Walk out along your fence** | check the outline sits where you think before you apply |
 | **Escape**, or walk well clear | closes it |
 
+![The leash window beside a mushroom-capped Keeper Stone, its square outline drawn on the grass](https://raw.githubusercontent.com/RGlabs84/AwayFromHome/v1.0.19/screenshots/03-leash-window.jpg)
+
+*The leash window: pick a shape and drag the sliders, and the outline follows live.*
+
+**A stone away from its pen leaves the herd be.** If every animal on a stone's leash lives outside it, the keeper walks none of them back, and the stone says so in red when you look at it: move the stone into their pen, or widen the leash.
+
+![A mushroom-capped Keeper Stone whose readout warns in red that all its animals live outside the leash](https://raw.githubusercontent.com/RGlabs84/AwayFromHome/v1.0.19/screenshots/04-stone-away-from-pen.jpg)
+
+*A stone away from its pen leaves the herd be, and says so in red.*
+
 <details>
 <summary>📖 <b>Read the saga</b> — why a leash at all, and who sets its limits</summary>
 
@@ -226,6 +250,10 @@ Every animal behaviour in Valheim is a repeating loop that runs only where some 
 | 📦 **A stone with items in it is refused** | it tells you how many, so nobody's carrots are quietly deleted; it is removable the moment it is empty |
 | 🔒 **Admins only** | the removal is checked on the server against the real admin list |
 
+![The F7 admin panel listing a Keeper Stone and refusing to remove it while it holds items](https://raw.githubusercontent.com/RGlabs84/AwayFromHome/v1.0.19/screenshots/05-admin-panel.jpg)
+
+*The admin panel on F7, refusing a stone that still has items in it.*
+
 <details>
 <summary>📖 <b>Read the saga</b> — the window, and the site limit</summary>
 
@@ -244,7 +272,7 @@ The panel is drawn in a gilt frame generated at runtime, with no shipped texture
 | What | Out of the box |
 |---|---|
 | 🍄 **A Keeper Stone** costs | 10 Mushrooms, 10 Stone, 5 Surtling Cores, all back when you take it down |
-| 📦 **Slots** | 8 |
+| 📦 **Slots** | 8 (4 × 2; the server may set 1 to 8 each way) |
 | 🐗 **A new stone's leash** | a 12 m circle |
 | 🔥 **Furnace reach** | 24 m |
 | 🪨 **Stones per character** | 3 |

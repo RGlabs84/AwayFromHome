@@ -10,7 +10,9 @@ LAYOUT (the 1.0.13 zip's, plus the PDB)
     plugins/AwayFromHome.dll + AwayFromHome.pdb (studio rule, 2026-11-20)                                -> the zip
 
     The fold copies bin/Release/net48/AwayFromHome.dll and .pdb into HexiumDist/plugins/. README.md is FORGED from README.src.md
-    (README schema v3.1, ../libs-Tools/readme-forge/forge_readme.py) at every fold; never edit it by hand.
+    (README schema v4.1 since 1.0.19, ../libs-Tools/readme-forge/forge_readme.py --schema 4) at every fold; never edit it by hand.
+    After the zip is made, ../libs-Tools/readme-forge/check_store_texts.py checks README and CHANGELOG fit Thunderstore and the
+    changelog headings are the studio format (README schema v4.1.1 rule 3, v4.1.2 rule 4).
 
 USAGE
     dotnet build -c Release && python3 fold-package.py     forge the README, stage the build, fold, verify
@@ -22,7 +24,11 @@ IT REFUSES TO FOLD when: the versions disagree; the build is missing, older than
 does not match the DLL or records a full path; the README or CHANGELOG does not name the version.
 
 An existing zip is left alone unless --force: an uploaded version is frozen; change anything that ships and bump the
-version instead. The fold is deterministic (fixed timestamps and attributes).
+version instead. Every zip entry carries the BUILD TIME (the owner, 2026-12-13: "The build time"), taken once when the fold
+runs: a fixed 1980 stamp let an update extract its new DLL with the old one's write time, and BepInEx's plugin cache keys on
+path + write time (TypeLoader.FindPluginTypes), so new code loaded under the old cached version and dependencies (the fact is
+in libs-Tools/HEXIUM-AND-THUNDERSTORE-PUBLISHING-FACTS.md). The stamp and the zip's sha256 are printed; the zip that is
+tested is the zip that ships, never refolded afterwards. Attributes stay fixed.
 """
 import glob
 import hashlib
@@ -33,6 +39,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import time
 import zipfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -218,6 +225,7 @@ def validate():
 
     readme = text(os.path.join(HEX, "README.md"))
     need(readme.startswith("<!-- README schema v3 -->"), "README line 1 must be the schema v3 marker (forge it)")
+    need("<!-- README schema v4.1 -->" in readme.splitlines()[:6], "README must carry the schema v4.1 marker (forge it with --schema 4)")
     need("](#" not in readme and '<a href="#' not in readme, "README has jump links (stores break them)")
     need(re.search(r"!\[[^\]]*\]\((?!https://)", readme) is None, "README has an image without an https:// address")
     need(f"VERSION-{v.replace('-', '--')}-" in readme, f"README VERSION badge does not say {v}")
@@ -232,10 +240,13 @@ def validate():
 
 
 def fold(out_path):
+    # The build time, taken ONCE (local time: a zip entry's DOS stamp has no zone and 2-second steps), on every entry.
+    t = time.localtime()
+    stamp = (t.tm_year, t.tm_mon, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec - t.tm_sec % 2)
     tmp = out_path + ".tmp"
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zf:
         for entry in ENTRIES:
-            info = zipfile.ZipInfo(entry, date_time=(1980, 1, 1, 0, 0, 0))
+            info = zipfile.ZipInfo(entry, date_time=stamp)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
             zf.writestr(info, read(os.path.join(HEX, entry)))
@@ -244,7 +255,9 @@ def fold(out_path):
         assert zf.namelist() == ENTRIES, f"unexpected entries: {zf.namelist()}"
         for entry in ENTRIES:
             assert zf.read(entry) == read(os.path.join(HEX, entry)), f"{entry} in the zip differs from the file on disk"
+        assert all(i.date_time == stamp for i in zf.infolist()), "an entry does not carry the build time"
     os.replace(tmp, out_path)
+    return stamp
 
 
 def describe(path):
@@ -252,6 +265,10 @@ def describe(path):
         m = json.loads(zf.read("manifest.json").decode("utf-8-sig"))
         dll = md5(zf.read(f"plugins/{NAME}.dll"))
         print(f"    {os.path.relpath(path, ROOT)}  {os.path.getsize(path):,} bytes  md5 {md5(read(path))[:12]}")
+        print(f"    zip sha256 {hashlib.sha256(read(path)).hexdigest()}")
+        print(f"    inner DLL sha256 {hashlib.sha256(zf.read(f'plugins/{NAME}.dll')).hexdigest()}")
+        stamps = sorted({'%04d-%02d-%02d %02d:%02d:%02d' % i.date_time for i in zf.infolist()})
+        print(f"    entry stamp {', '.join(stamps)} (local build time, every entry)")
         for i in zf.infolist():
             print(f"      {i.file_size:>11,}  {i.filename}")
     print(f"    manifest: name={m['name']}  version={m['version_number']}  dependencies={', '.join(m['dependencies'])}")
@@ -268,7 +285,7 @@ def main(argv):
     forge = [sys.executable, "-X", "utf8", "-I", "-B", FORGE,   # -X utf8: -I ignores PYTHONUTF8, and the forge prints non-ASCII (Windows cp1252 console)
               os.path.join(ROOT, "README.src.md"), os.path.join(HEX, "README.md"),
              "--manifest", os.path.join(HEX, "manifest.json"),
-             "--code-root", ROOT] + (["--check-badges"] if "--check-badges" in argv else [])
+             "--code-root", ROOT, "--schema", "4"] + (["--check-badges"] if "--check-badges" in argv else [])
     if subprocess.run(forge).returncode != 0:
         print("NOT FOLDING - the README did not forge")
         return 1
@@ -293,8 +310,13 @@ def main(argv):
             print("  -", e)
         return 1
 
-    fold(out_path)
+    stamp = fold(out_path)
+    print("    build time stamped on every entry: %04d-%02d-%02d %02d:%02d:%02d (local)" % stamp)
     describe(out_path)
+    texts = subprocess.run([sys.executable, "-X", "utf8", "-I", "-B", os.path.join(LIBS, "readme-forge", "check_store_texts.py"), out_path])
+    if texts.returncode != 0:
+        print("STORE TEXTS FAILED - the zip was written but must not be uploaded; fix README/CHANGELOG and fold again with --force")
+        return 1
     print("Upload this same zip to Hexium AND Thunderstore." if release else "Pre-release: upload to Hexium only.")
     return 0
 

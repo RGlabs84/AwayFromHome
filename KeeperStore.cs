@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace AwayFromHome
 {
-    // THE KEEPER STONE'S EIGHT SLOTS.
+    // THE KEEPER STONE'S STORE (4 x 2 = eight slots by default; the server sets the size since 1.0.19).
     //
     // The stone needed to become a container without becoming a chest, and the difference is entirely
     // about who answers when the player looks at it. Three separate traps had to be walked around, and
@@ -44,12 +44,33 @@ namespace AwayFromHome
     // the stone down still spills the food the way a player expects.
     public sealed class KeeperStore : MonoBehaviour
     {
-        // 4 x 2. Bumped from the original 3 x 2 (6 slots) - still a plain rectangular grid, so it needs
-        // no special-casing anywhere in the vanilla UI, same as the 3 x 2 default did.
-        public const int Width = 4;
-        public const int Height = 2;
+        // 4 x 2 BY DEFAULT. Bumped from the original 3 x 2 (6 slots) - still a plain rectangular grid, so it
+        // needs no special-casing anywhere in the vanilla UI. 1.0.19: the server sets the size (StoreWidth /
+        // StoreHeight, synced, 1 to 8 each); these are the defaults, and readme_gen.py reads them for the page.
+        public const int DefaultWidth = 4;
+        public const int DefaultHeight = 2;
+        public const int MinSize = 1;
+        public const int MaxSize = 8;
 
-        private const string ChildName = "AFH_Store";
+        // Every stone before 1.0.19 was 3 or 4 wide. A blob this mod cannot read the positions out of is
+        // therefore never shown narrower than this, so not even an unreadable store loses a column.
+        private const int WidestBefore1019 = 4;
+
+        // 1.0.19 CONTRACT WITH WONDERLAND (written down in both mods): the store is a Container on a child of
+        // this exact name, and the PREFAB carries it too, as an inactive template. Wonderland lists container
+        // prefabs once, from ZNetScene.m_prefabs, through GetComponentInChildren<Container>(true) - a Container
+        // added only at runtime is invisible to that scan, which is why 1.0.18's stone was never vacuumed.
+        public const string ChildName = "AFH_Store";
+
+        // 1.0.19 CONTRACT WITH WONDERLAND: a ground item whose ZDO carries this int (not 0) is a serving this
+        // mod put out for animals, and a vacuum must leave it on the ground. The value is the stone's id hash.
+        public const string ServingOfKey = "afh_serving_of";
+
+        public static int ConfiguredWidth => Mathf.Clamp(Configuration.storeWidth != null ? Configuration.storeWidth.Value : DefaultWidth, MinSize, MaxSize);
+        public static int ConfiguredHeight => Mathf.Clamp(Configuration.storeHeight != null ? Configuration.storeHeight.Value : DefaultHeight, MinSize, MaxSize);
+
+        // The template on the registered prefab, kept so a size change from the server reaches it.
+        private static Container _template;
 
         // Harvested from a real vanilla chest at registration rather than left null. m_bkg is the sprite
         // the inventory window draws behind the grid and the open/close effect lists are what make using
@@ -63,7 +84,7 @@ namespace AwayFromHome
         private Container _container;
         private ZNetView _nview;
 
-        /// <summary>The stone's eight slots, or null before Start has run / on a stone with no ZDO.</summary>
+        /// <summary>The stone's store, or null before Start has run / on a stone with no ZDO.</summary>
         public Container Container => _container;
 
         /// <summary>
@@ -101,6 +122,66 @@ namespace AwayFromHome
             }
         }
 
+        /// <summary>
+        /// 1.0.19: puts the store on the PREFAB as an inactive template child, so a mod that lists container
+        /// prefabs (Wonderland's vacuum) sees the Keeper Stone as one. Called on every registration pass, before
+        /// the prefab goes into ZNetScene; idempotent. Inactive, so its Container.Awake never runs on the prefab
+        /// (TRAP 2 and TRAP 3 still hold), and every instance inherits it inactive for Start to finish.
+        /// </summary>
+        public static void EnsureTemplate(GameObject prefab)
+        {
+            try
+            {
+                if (prefab == null) return;
+                Transform t = prefab.transform.Find(ChildName);
+                GameObject child;
+                if (t == null)
+                {
+                    child = new GameObject(ChildName);
+                    child.SetActive(false);                      // before AddComponent: Awake must not run
+                    child.transform.SetParent(prefab.transform, false);
+                }
+                else
+                {
+                    child = t.gameObject;
+                    child.SetActive(false);
+                }
+
+                Container c = child.GetComponent<Container>();
+                if (c == null) c = child.AddComponent<Container>();
+                // The override is a reference inside the prefab's own hierarchy, so Instantiate points each copy at
+                // that copy's ZNetView. Start sets it again anyway.
+                Configure(c, prefab.GetComponent<ZNetView>(), ConfiguredWidth, ConfiguredHeight);
+                _template = c;
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogError($"AwayFromHome: putting the store template on the Keeper Stone prefab failed (non-fatal - stones still get their store, but a vacuum mod will not see them). Reason: {ex}");
+            }
+        }
+
+        /// <summary>The prefab's template store, or null before registration. Read by the test rigs.</summary>
+        public static Container Template => _template;
+
+        /// <summary>
+        /// A size change from the server reaches the template at once, for stones built from now on and for any
+        /// mod that reads the template later. A mod that already read it (Wonderland caches each prefab's size)
+        /// sees the new size after a server restart, which is what the README says.
+        /// </summary>
+        public static void RefreshTemplate()
+        {
+            try
+            {
+                if (_template == null) return;
+                _template.m_width = ConfiguredWidth;
+                _template.m_height = ConfiguredHeight;
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogError($"AwayFromHome: resizing the store template failed (non-fatal). Reason: {ex}");
+            }
+        }
+
         // Start, NOT Awake - see TRAP 2 in the header. This is the whole reason the container is reliable.
         private void Start()
         {
@@ -114,17 +195,58 @@ namespace AwayFromHome
                     return;
                 }
 
-                if (transform.Find(ChildName) != null) return;   // already mounted
+                // 1.0.19: the prefab brings the child (inactive), so it is REUSED here, never doubled: two
+                // Containers on one stone would be two inventories saving over each other into one s_items.
+                Transform t = transform.Find(ChildName);
+                Container existing = t != null ? t.GetComponent<Container>() : null;
+                if (existing != null && t.gameObject.activeSelf)  // already mounted
+                {
+                    _container = existing;
+                    return;
+                }
 
-                GameObject child = new GameObject(ChildName);
-                child.SetActive(false);                          // TRAP 3: configure before Awake runs
-                child.transform.SetParent(transform, false);
+                GameObject child;
+                if (t == null)
+                {
+                    // A prefab without the template (it failed to build, or another mod rebuilt the stone):
+                    // the 1.0.18 path, the child made here.
+                    child = new GameObject(ChildName);
+                    child.SetActive(false);                      // TRAP 3: configure before Awake runs
+                    child.transform.SetParent(transform, false);
+                }
+                else
+                {
+                    child = t.gameObject;
+                    child.SetActive(false);
+                }
 
-                Container c = child.AddComponent<Container>();
-                c.m_rootObjectOverride = _nview;                 // items live on the STONE's ZDO
+                Container c = existing != null ? existing : child.AddComponent<Container>();
+
+                // WIDTH ONLY GROWS. Vanilla's Inventory refuses an item at x >= m_width even while loading
+                // (Inventory.AddItem, the first check), so a store opened narrower than its widest occupied
+                // column loses those items from memory and the owner's next save deletes them. A server that
+                // lowers StoreWidth therefore gets narrower NEW stones, and a stocked stone keeps the columns it
+                // has items in. Height is safe to lower: Container.UpdateRows grows the rows back to fit.
+                int width = EffectiveWidth(ConfiguredWidth, ReadExtent(_nview.GetZDO().GetByteArray(ZDOVars.s_items)));
+                if (width > ConfiguredWidth)
+                    Plugin.Log.LogInfo($"AwayFromHome: a Keeper Stone has items out to column {width} - kept {width} wide (StoreWidth is {ConfiguredWidth}), so nothing in its store is lost.");
+                Configure(c, _nview, width, ConfiguredHeight);
+
+                child.SetActive(true);                           // Container.Awake runs HERE, ZDO ready
+                _container = c;
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogError($"AwayFromHome: building the Keeper Stone's store failed (non-fatal - the stone still keeps the site, it just has no slots). Reason: {ex}");
+            }
+        }
+
+        private static void Configure(Container c, ZNetView root, int width, int height)
+        {
+                c.m_rootObjectOverride = root;                   // items live on the STONE's ZDO
                 c.m_name = KeeperStone.NameToken;               // the store window's title, localized by InventoryGui
-                c.m_width = Width;
-                c.m_height = Height;
+                c.m_width = width;
+                c.m_height = height;
 
                 // ACCESS IS VANILLA'S, NOT OURS, and this is a deliberate reversal of what an earlier
                 // draft of this file claimed. Container's own Private mode keys off `GetComponent<Piece>()`
@@ -151,48 +273,104 @@ namespace AwayFromHome
                 if (_bkg != null) c.m_bkg = _bkg;
                 if (_openEffects != null) c.m_openEffects = _openEffects;
                 if (_closeEffects != null) c.m_closeEffects = _closeEffects;
+        }
 
-                child.SetActive(true);                           // Container.Awake runs HERE, ZDO ready
-                _container = c;
-            }
-            catch (Exception ex)
+        /// <summary>What a stored inventory blob holds: how many stacks, and the furthest column and row in use.</summary>
+        public struct StoreExtent
+        {
+            public int Count;          // stacks in the blob (vanilla's own count, a ushort since item version 108)
+            public int MaxX;           // furthest occupied column, -1 when empty or unknown
+            public int MaxY;           // furthest occupied row, -1 when empty or unknown
+            public bool PositionsKnown; // false when the item records could not be read (an old or foreign format)
+        }
+
+        /// <summary>
+        /// Reads a Container's s_items blob WITHOUT ObjectDB and without building an Inventory, so the server can
+        /// answer for a stone at an unloaded site a thousand metres away, and a store can be sized before it loads.
+        /// </summary>
+        /// <remarks>
+        /// THE 1.0.18 BUG THIS REPLACES. s_items was read with ZDO.GetString, but Container.Save writes a BYTE ARRAY
+        /// (ZDO.Set(ZDOVars.s_items, byte[]), 1.0.32 Container.cs:470-476), and a string read of a byte-array key is
+        /// always "". So the count was always 0, and the admin panel's guard waved a stocked stone through to a
+        /// delete that never drops anything. The layout read here is vanilla's own (Inventory.Save, 1.0.32
+        /// Inventory.cs:835-843): an int item version, then (version 108 "Smaller" and later) a ushort count and one
+        /// record per stack, each parsed by vanilla's ItemDrop.ItemData.Load - a pure reader, no prefab touched.
+        /// A blob it cannot read reports its declared count when that much was readable, otherwise 0: the admin
+        /// guard would rather refuse an odd stone than wave it through, and an empty or missing blob is EMPTY.
+        /// </remarks>
+        public static StoreExtent ReadExtent(byte[] blob)
+        {
+            var e = new StoreExtent { Count = 0, MaxX = -1, MaxY = -1, PositionsKnown = true };
+            if (blob == null || blob.Length == 0) return e;
+            try
             {
-                Plugin.Log.LogError($"AwayFromHome: building the Keeper Stone's store failed (non-fatal - the stone still keeps the site, it just has no slots). Reason: {ex}");
+                ZPackage pkg = new ZPackage(blob);
+                int version = pkg.ReadInt();
+                if (version < (int)global::Version.Item.Smaller)
+                {
+                    // The pre-108 layout has a different record per version; only its count is read.
+                    e.Count = Mathf.Max(0, pkg.ReadInt());
+                    e.PositionsKnown = e.Count == 0;
+                    return e;
+                }
+                e.Count = pkg.ReadUShort();
+                for (int i = 0; i < e.Count; i++)
+                {
+                    var (_, item) = ItemDrop.ItemData.Load(pkg, (global::Version.Item)version);
+                    if (item.m_gridPos.x > e.MaxX) e.MaxX = item.m_gridPos.x;
+                    if (item.m_gridPos.y > e.MaxY) e.MaxY = item.m_gridPos.y;
+                }
+                return e;
+            }
+            catch
+            {
+                e.PositionsKnown = e.Count == 0;
+                return e;
             }
         }
 
         /// <summary>
-        /// How many items a stone is holding, read STRAIGHT OFF ITS ZDO with no instance required - so
-        /// the server can answer for a stone at an unloaded site a thousand metres away.
+        /// The width a store opens at: the configured width, or more when items already sit further out. Never
+        /// less than an occupied column; a store whose positions could not be read keeps at least 1.0.18's width.
         /// </summary>
-        /// <remarks>
-        /// Container stores its whole inventory as one base64 ZPackage under ZDOVars.s_items, and the
-        /// count is the second int in it. Only those two ints are read: Inventory.Load instantiates and
-        /// destroys a real prefab GameObject per item against ObjectDB, which is a heavy and failure-prone
-        /// thing to do merely to ask "is this empty?", and it would throw on any item whose mod is not
-        /// installed here. An unparseable blob is reported as EMPTY rather than as an error, because the
-        /// only caller that matters uses this to decide whether destroying a stone would lose something -
-        /// and refusing to destroy stones because of a malformed read would be its own bug.
-        /// </remarks>
+        public static int EffectiveWidth(int configured, StoreExtent e)
+        {
+            int w = Mathf.Max(MinSize, configured);
+            if (e.PositionsKnown) return Mathf.Max(w, e.MaxX + 1);
+            return Mathf.Max(w, WidestBefore1019);
+        }
+
+        /// <summary>How many stacks a stone is holding, read straight off its ZDO (see ReadExtent).</summary>
         public static int StoredItemCount(ZDO stone)
         {
             if (stone == null) return 0;
-            try
-            {
-                string b64 = stone.GetString(ZDOVars.s_items, "");
-                if (string.IsNullOrEmpty(b64)) return 0;
-
-                ZPackage pkg = new ZPackage(b64);
-                pkg.ReadInt();                 // format version
-                return Mathf.Max(0, pkg.ReadInt());
-            }
-            catch
-            {
-                return 0;
-            }
+            return ReadExtent(stone.GetByteArray(ZDOVars.s_items)).Count;
         }
 
-        /// <summary>How many items are actually sitting in the eight slots right now, live instance only.</summary>
+        /// <summary>
+        /// The live inventory, reloaded from the ZDO first. 1.0.19: the feeder and the restocker write the store
+        /// outside the window vanilla opens, and since a vacuum (Wonderland's) writes s_items straight into the ZDO,
+        /// an inventory held in memory since the last poll would be saved over the stacks it put there.
+        /// Container.Load does nothing when the ZDO has not changed since our own last read or write, and refuses
+        /// while a player has the store open (then the player's window is the newest copy).
+        /// </summary>
+        public Inventory FreshInventory()
+        {
+            if (_container == null) return null;
+            try { _container.Load(); }
+            catch (Exception ex) { Plugin.Log.LogWarning($"AwayFromHome: reloading the Keeper Stone's store before using it failed (using the copy in memory). Reason: {ex.Message}"); }
+            return _container.GetInventory();
+        }
+
+        /// <summary>Marks a ground item as a serving this stone put out (the Wonderland contract's afh_serving_of).</summary>
+        public static void MarkServing(ZDO serving, ZDO stone)
+        {
+            if (serving == null || stone == null) return;
+            int of = stone.m_uid.GetHashCode();
+            serving.Set(ServingOfKey, of != 0 ? of : 1);
+        }
+
+        /// <summary>How many items are actually sitting in the store right now, live instance only.</summary>
         public int ItemCount()
         {
             try

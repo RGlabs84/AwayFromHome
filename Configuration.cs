@@ -78,8 +78,14 @@ namespace AwayFromHome
             // 1.0.18 moves CurrentVersion only: the leash leaves a herd that lives wholly outside it alone and warns
             // on the stone, and put-back animals land on the stone's own floor. The keeper runs on the server; a
             // 1.0.17 client still joins and only misses the warning line on the stone, so the floor stays 1.0.17.
-            CurrentVersion = "1.0.18",
-            MinimumRequiredVersion = "1.0.17"
+            // RAISED TO 1.0.19 FOR THE STORE'S SIZE, the rule above applied once more, and for the worst reason it names:
+            // a mismatch DELETES ITEMS. The store's width is now the server's (StoreWidth), and vanilla's Inventory refuses
+            // an item at x >= m_width even while loading. A 1.0.18 client builds every store 4 wide, so on a server set
+            // wider it would drop the outer columns from memory the moment it opened or fed a stone it owns, and its next
+            // save would write that narrower store back over everyone's. The check runs both ways, so a 1.0.19 client is
+            // also kept off a 1.0.18 server, whose stones' stores it would size by a setting that server never sends.
+            CurrentVersion = "1.0.19",
+            MinimumRequiredVersion = "1.0.19"
         };
 
         // 1.0.17: what a Keeper Stone costs when the server has not said otherwise. One place, read by Init below, by
@@ -104,6 +110,8 @@ namespace AwayFromHome
         public static ConfigEntry<string> keeperStoneCost;
         public static ConfigEntry<float> livestockLeashMeters;
         public static ConfigEntry<float> maxLeashMeters;
+        public static ConfigEntry<int> storeWidth;
+        public static ConfigEntry<int> storeHeight;
         public static ConfigEntry<bool> autoFeed;
         public static ConfigEntry<bool> restockProduction;
         public static ConfigEntry<float> productionReachMeters;
@@ -222,6 +230,23 @@ namespace AwayFromHome
                     new AcceptableValueRange<float>(0f, 200f)));
             configSync.AddConfigEntry(maxLeashMeters);
 
+            // 1.0.19. Was fixed in code at 4 x 2. Synced and server-locked (hard rule 4): the size of a shared store is
+            // the server's to set, and a client sized differently would cut columns off the stones it owns (see
+            // MinimumRequiredVersion above). Width only ever GROWS on a stone that already holds items further out.
+            storeWidth = config.Bind("1 - General", "StoreWidth", KeeperStore.DefaultWidth,
+                new ConfigDescription(
+                    "How many columns a Keeper Stone's store has (default " + KeeperStore.DefaultWidth + ", 1 to " + KeeperStore.MaxSize + "). Raising it widens every stone's store, the ones already built included, the next time each one loads. Lowering it never cuts a column off a stone that has something in it: that stone stays as wide as its furthest stack until it is emptied, and only new or empty stones get the narrower store, so nothing is ever deleted by this setting. RESTART THE SERVER after changing it: a vacuum mod (Wonderland) reads each chest's size once at startup, and until a restart it would keep using the old one.",
+                    new AcceptableValueRange<int>(KeeperStore.MinSize, KeeperStore.MaxSize)));
+            configSync.AddConfigEntry(storeWidth);
+            storeWidth.SettingChanged += (_, __) => KeeperStore.RefreshTemplate();
+
+            storeHeight = config.Bind("1 - General", "StoreHeight", KeeperStore.DefaultHeight,
+                new ConfigDescription(
+                    "How many rows a Keeper Stone's store has (default " + KeeperStore.DefaultHeight + ", 1 to " + KeeperStore.MaxSize + "). Lowering it is safe: a stone that holds items in a lower row shows that row until it is empty, exactly as a vanilla chest does. RESTART THE SERVER after changing it, for the same reason as StoreWidth.",
+                    new AcceptableValueRange<int>(KeeperStore.MinSize, KeeperStore.MaxSize)));
+            configSync.AddConfigEntry(storeHeight);
+            storeHeight.SettingChanged += (_, __) => KeeperStore.RefreshTemplate();
+
             autoFeed = config.Bind("1 - General", "AutoFeed", true,
                 new ConfigDescription(
                     "Whether a stocked Keeper Stone puts food out for the animals around it. Valheim only advances taming and breeding while an animal is FED, so on an unattended site this is not a convenience on top of the keeper - it is the thing that lets taming actually finish rather than sitting at the same percentage forever. The stone places ONE real serving on the ground in front of itself and replaces it once it has been eaten, because the game's animals can only ever find food as a physical item in the world; there is no way to make them eat out of a chest, and pretending otherwise would mean inventing meals that never happened. Nothing is spent unless a kept animal within the leash is genuinely hungry, and nothing is put out while a site is still loading. Turn this off to leave feeding entirely to the player, or to another mod.",
@@ -230,13 +255,13 @@ namespace AwayFromHome
 
             restockProduction = config.Bind("1 - General", "RestockProduction", true,
                 new ConfigDescription(
-                    "Whether a stocked Keeper Stone reloads the smelters, kilns, blast furnaces, windmills, spinning wheels and eitr refineries around it from its own eight slots. This is the other half of CreditOfflineProduction and the two are only worth much together: that one hands a furnace back the time a frozen server clock owed it, so it genuinely burns through its load while nobody is there - and then stops, because nobody is there to reload it. A full hopper is about seventeen minutes of a rotation that can run for days. The stone walks exactly the path a player's hand walks (the same allowed-item check, then vanilla's own add-ore/add-fuel), so nothing is created, nothing skips a validation, and a furnace that would refuse an item from you refuses it from the stone. While AutoFeed is on, food that animals near the stone eat is never spent this way, so a lox pen beside a windmill does not get its barley ground into flour - turning AutoFeed off makes that stone a pure supply depot and lifts the reservation, which is the right reading of 'this stone does not feed animals'. Turn this off to leave restocking entirely to the player, or to another mod.",
+                    "Whether a stocked Keeper Stone reloads the smelters, kilns, blast furnaces, windmills, spinning wheels and eitr refineries around it from its own store. This is the other half of CreditOfflineProduction and the two are only worth much together: that one hands a furnace back the time a frozen server clock owed it, so it genuinely burns through its load while nobody is there - and then stops, because nobody is there to reload it. A full hopper is about seventeen minutes of a rotation that can run for days. The stone walks exactly the path a player's hand walks (the same allowed-item check, then vanilla's own add-ore/add-fuel), so nothing is created, nothing skips a validation, and a furnace that would refuse an item from you refuses it from the stone. While AutoFeed is on, food that animals near the stone eat is never spent this way, so a lox pen beside a windmill does not get its barley ground into flour - turning AutoFeed off makes that stone a pure supply depot and lifts the reservation, which is the right reading of 'this stone does not feed animals'. Turn this off to leave restocking entirely to the player, or to another mod.",
                     null));
             configSync.AddConfigEntry(restockProduction);
 
             productionReachMeters = config.Bind("1 - General", "ProductionReachMeters", 24f,
                 new ConfigDescription(
-                    "How far from a Keeper Stone its eight slots will reload production pieces, in metres. 0 switches restocking off by radius alone. Deliberately much smaller than a site (which is 192m across) and deliberately NOT tied to the leash: the leash is a pen for animals and this is an arm's reach for a workshop, and a player who wants a big pen has no reason to also want their stone feeding a neighbour's furnaces on the far side of the site. Capped below one zone (64m) because the scan for producers only ever looks at the stone's own zone and its eight neighbours, so a larger number here would silently find nothing beyond that.",
+                    "How far from a Keeper Stone its store will reload production pieces, in metres. 0 switches restocking off by radius alone. Deliberately much smaller than a site (which is 192m across) and deliberately NOT tied to the leash: the leash is a pen for animals and this is an arm's reach for a workshop, and a player who wants a big pen has no reason to also want their stone feeding a neighbour's furnaces on the far side of the site. Capped below one zone (64m) because the scan for producers only ever looks at the stone's own zone and its eight neighbours, so a larger number here would silently find nothing beyond that.",
                     new AcceptableValueRange<float>(0f, 48f)));
             configSync.AddConfigEntry(productionReachMeters);
 

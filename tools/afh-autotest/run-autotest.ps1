@@ -13,7 +13,9 @@
 #   - checked independently: every file under AppData\LocalLow\IronGate and Steam's userdata\*\892970 is hashed before and after.
 #
 # Exit: 0 PASS, 1 FAIL, 2 setup error (nothing run), 3 not safe to start, 4 NOT ASSESSED (did not finish, or checks skipped).
-param([string]$Only = "", [int]$Timeout = 1800, [string]$Zip = "", [switch]$Keep, [switch]$Dry)
+# -RealCursor (1.0.19): lets phase U's U13 move the desktop's real cursor and tap ALT to bring the game forward (RealCursor.cs, Fatty's);
+#   off by default, and used only on the coordinator's confirmation. Without it U13 is NOT ASSESSED by name.
+param([string]$Only = "", [int]$Timeout = 1800, [string]$Zip = "", [switch]$Keep, [switch]$Dry, [switch]$RealCursor)
 $ErrorActionPreference = "Stop"
 
 $Here = $PSScriptRoot
@@ -43,7 +45,8 @@ function Check($id, $what, [bool]$ok, $why = "") {
 $need = @($BepZip, "$SteamClient\valheim.exe", $DriverDll)
 if ($Zip) { $need += $Zip } else { $need += $ModDll }
 foreach ($f in $need) { if (-not (Test-Path $f)) { Write-Output "missing $f"; exit 2 } }
-$newer = @(Get-ChildItem $Mod -Include *.cs, *.json -Recurse -File | Where-Object { $_.FullName -notmatch '\\(bin|obj|tools|Unity|HexiumDist)\\' } | Where-Object { $_.LastWriteTime -gt (Get-Item $ModDll).LastWriteTime })
+# 1.0.19: screenshots/shots.json and the review pages are not mod source; writing them must not make a queued run refuse.
+$newer = @(Get-ChildItem $Mod -Include *.cs, *.json -Recurse -File | Where-Object { $_.FullName -notmatch '\\(bin|obj|tools|Unity|HexiumDist|screenshots|review-[^\\]*)\\' } | Where-Object { $_.LastWriteTime -gt (Get-Item $ModDll).LastWriteTime })
 if (-not $Zip -and $newer.Count -gt 0) { Write-Output "the mod source is newer than $ModDll ($($newer[0].Name)): rebuild first"; exit 2 }
 $newerDrv = @(Get-ChildItem "$Here\src" -Filter *.cs -File | Where-Object { $_.LastWriteTime -gt (Get-Item $DriverDll).LastWriteTime })
 if ($newerDrv.Count -gt 0) { Write-Output "the driver source is newer than $DriverDll ($($newerDrv[0].Name)): rebuild first"; exit 2 }
@@ -95,6 +98,7 @@ if ($LASTEXITCODE -eq 0) { cmd /c "reg export `"$RegKey`" `"$Run\registry-before
 Log "safety baseline: $($realBefore.Count) real game-data file(s) hashed in $($RealData.Count) folder(s); registry $RegKey $(if ($hadReg) { 'exported' } else { 'absent' })"
 
 # ---- the run --------------------------------------------------------------------------------------------------------------------------------------
+. (Join-Path $PSScriptRoot '..\stop-game.ps1')
 $client = $null; $finished = $false
 try {
     $env:SteamAppId = "892970"
@@ -104,6 +108,7 @@ try {
     $env:AFH_AUTOTEST_ONLY = $Only
     $env:AFH_AUTOTEST_SAVEDIR = "$Run\saves"
     $env:AFH_AUTOTEST_TRANSLATIONS = "$Mod\Translations"
+    if ($RealCursor) { $env:AFH_AUTOTEST_REALCURSOR = "1" } else { Remove-Item Env:\AFH_AUTOTEST_REALCURSOR -ErrorAction SilentlyContinue }
     $cliArgs = @("--doorstop-enabled", "true", "--doorstop-target-assembly", "`"$ClientGame\BepInEx\core\BepInEx.Preloader.dll`"",
         "-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080", "-logFile", "`"$Run\Player.log`"")
     $client = Start-Process "$ClientGame\valheim.exe" -ArgumentList $cliArgs -WorkingDirectory $ClientGame -PassThru
@@ -125,8 +130,10 @@ try {
 }
 finally {
     $ErrorActionPreference = "Continue"
-    if ($client -and -not $client.HasExited) { $client.Kill() }
-    foreach ($v in "SteamAppId", "AFH_AUTOTEST_OUT", "AFH_AUTOTEST_TIMEOUT", "AFH_EXPECT_VERSION", "AFH_AUTOTEST_ONLY", "AFH_AUTOTEST_SAVEDIR", "AFH_AUTOTEST_TRANSLATIONS") { Remove-Item "Env:\$v" -ErrorAction SilentlyContinue }
+    # a rig never returns while a game it started is alive (..\stop-game.ps1): kill, wait for the exit, look for anything left
+    $leftAlive = Stop-RigGame $client $ClientGame
+    Check "R93-left" "no Valheim process from this rig's own game folder is left running when the run ends ($leftAlive left)" ($leftAlive -eq 0) "a game this rig started was still alive after the kill and the wait; the gate lets nothing start while it lives"
+    foreach ($v in "SteamAppId", "AFH_AUTOTEST_OUT", "AFH_AUTOTEST_TIMEOUT", "AFH_EXPECT_VERSION", "AFH_AUTOTEST_ONLY", "AFH_AUTOTEST_SAVEDIR", "AFH_AUTOTEST_TRANSLATIONS", "AFH_AUTOTEST_REALCURSOR") { Remove-Item "Env:\$v" -ErrorAction SilentlyContinue }
     Copy-Item "$ClientGame\BepInEx\LogOutput.log" "$Run\LogOutput.log" -ErrorAction SilentlyContinue
     if ($hadReg) {
         cmd /c "reg export `"$RegKey`" `"$Run\registry-after-run.reg`" /y >nul 2>&1"

@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- AFHStoreTest (1.0.19): the Keeper Stone store driver. Never ships (AwayFromHome.csproj has Compile Remove="tools\**").
+       Runs INSIDE a headless dedicated server, in one of three modes (env AFHST_MODE):
+         store   - driven by tools\server-smoke.ps1: template child, size settings, grow-only width, item count, admin guard,
+                   the reload-before-write fix and the serving mark. Away From Home alone.
+         joint1  - driven by run-wonderland-joint.ps1, first boot: Away From Home + Wonderland, the vacuum fills the stone and
+                   leaves the serving; the store is stocked out to column 6 and the world is saved.
+         joint2  - second boot of the same world with StoreWidth lowered: nothing in the store is lost, and Wonderland still
+                   vacuums into it without cutting a column.
+       Build through the gate (after AwayFromHome itself):
+         heavy.ps1 4G afhst-build dotnet build tools/afh-storetest/AFHStoreTest.csproj -c Release
+       Output: tools/afh-storetest/bin/AFHStoreTest.dll
+       Wonderland is NOT referenced: the driver reaches it only by reflection, so the joint test runs the DLL exactly as built. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>AFHStoreTest</AssemblyName>
+    <RootNamespace>AFHStoreTest</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>false</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <DebugType>portable</DebugType>
+    <OutputPath>bin/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <NoWarn>$(NoWarn);CS0618;CS0649;CS0436</NoWarn>
+    <LibsTools>$(MSBuildProjectDirectory)/../../../libs-Tools</LibsTools>
+    <AfhDll>$(MSBuildProjectDirectory)/../../bin/Release/net48/AwayFromHome.dll</AfhDll>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.1" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="AwayFromHome"><HintPath>$(AfhDll)</HintPath><Publicize>true</Publicize><Private>false</Private></Reference>
+    <Reference Include="assembly_valheim"><HintPath>$(LibsTools)/assembly_valheim.dll</HintPath><Publicize>true</Publicize><Private>false</Private></Reference>
+    <Reference Include="assembly_utils"><HintPath>$(LibsTools)/assembly_utils.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx"><HintPath>$(LibsTools)/BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(LibsTools)/0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(LibsTools)/UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(LibsTools)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(LibsTools)/UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

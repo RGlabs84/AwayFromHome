@@ -10,7 +10,12 @@
 # loaded (no routed RPC from a client happens in this test).
 # The registry (HKCU\Software\IronGate) is exported before and put back after.
 # Exit 0 PASS, 1 FAIL, 4 NOT ASSESSED, 2/3 could not run.
-param([string]$DaZip = "", [int]$Timeout = 1500)
+# -AfhDll (1.0.19): test another AwayFromHome build than bin/ (a baseline on a published DLL); its .pdb is copied when beside it.
+# -Seed (2026-12-13): the world seed, PINNED by default to 'Lw0bL8sMiF' (the widest K5 margin of three 1.0.19 runs: 35 wood, 3 of 3
+#   trees). Until 2026-12-13 every run made a random world, and a run whose outcome depends on an unlogged random world cannot fail
+#   usefully. -Seed random makes a random world for hunting scene-dependent faults: the seed is still logged, and the driver's W0
+#   row is NOT ASSESSED, so a random-world run is never a gate verdict.
+param([string]$DaZip = "", [int]$Timeout = 1500, [string]$AfhDll = "", [string]$Seed = "Lw0bL8sMiF")
 $ErrorActionPreference = 'Stop'
 $Afh = (Resolve-Path "$PSScriptRoot\..\..").Path
 $Root = (Resolve-Path "$Afh\..").Path
@@ -22,7 +27,8 @@ $Base = "$env:USERPROFILE\valheim-testbed\autotest-awayfromhome"
 $Game = "$Base\server-game"
 $PackZip = "$LT\denikson-BepInExPack_Valheim-5.4.2360.zip"
 $Pack = "$Base\pack\BepInExPack_Valheim"
-$AfhDll = "$Afh\bin\Release\net48\AwayFromHome.dll"
+$Baseline = [bool]$AfhDll
+if (-not $AfhDll) { $AfhDll = "$Afh\bin\Release\net48\AwayFromHome.dll" }
 $Drv = "$PSScriptRoot\bin\AFHJointTest.dll"
 $Jotunn = "$DA\bin\Release\net48\Jotunn.dll"
 $Newton = "$DA\bin\Release\net48\Newtonsoft.Json.dll"
@@ -31,7 +37,7 @@ $Out = "$Base\runs\" + (Get-Date -Format 'yyyyMMdd-HHmmss')
 $need = @($DaZip, $AfhDll, $Drv, $Jotunn, $Newton, $PackZip, "$Steam\valheim_server.exe")
 foreach ($f in $need) { if (-not (Test-Path $f)) { Write-Output "joint: missing $f"; exit 2 } }
 $newer = @(Get-ChildItem $Afh -Filter *.cs -File | Where-Object { $_.LastWriteTime -gt (Get-Item $AfhDll).LastWriteTime })
-if ($newer.Count) { Write-Output "joint: $($newer[0].Name) is newer than $AfhDll - rebuild first"; exit 2 }
+if ($newer.Count -and -not $Baseline) { Write-Output "joint: $($newer[0].Name) is newer than $AfhDll - rebuild first"; exit 2 }
 $newerD = @(Get-ChildItem "$PSScriptRoot\src" -Filter *.cs -File | Where-Object { $_.LastWriteTime -gt (Get-Item $Drv).LastWriteTime })
 if ($newerD.Count) { Write-Output "joint: $($newerD[0].Name) is newer than $Drv - rebuild first"; exit 2 }
 if (@(Get-Process valheim_server, valheim -ErrorAction SilentlyContinue).Count -gt 0) { Write-Output 'joint: a Valheim client or server is already running: not starting'; exit 3 }
@@ -50,7 +56,8 @@ Expand-Archive $DaZip "$Out\pkg" -Force
 Copy-Item "$Out\pkg\plugins\*" "$Prof\BepInEx\plugins\Wubarrk-DvergrAllies\"
 Copy-Item $Newton "$Prof\BepInEx\plugins\Wubarrk-DvergrAllies\"
 Copy-Item $Jotunn "$Prof\BepInEx\plugins\ValheimModding-Jotunn\"
-Copy-Item $AfhDll, "$Afh\bin\Release\net48\AwayFromHome.pdb" "$Prof\BepInEx\plugins\Wubarrk-AwayFromHome\"
+Copy-Item $AfhDll "$Prof\BepInEx\plugins\Wubarrk-AwayFromHome\AwayFromHome.dll"
+$pdb = [IO.Path]::ChangeExtension($AfhDll, ".pdb"); if (Test-Path $pdb) { Copy-Item $pdb "$Prof\BepInEx\plugins\Wubarrk-AwayFromHome\AwayFromHome.pdb" }
 Copy-Item $Drv "$Prof\BepInEx\plugins\AFHJointTest\"
 # DvergrAllies' job log on (its 4 Dec advice): [Jobs] lines show swings, skips, pickups and deposits
 [IO.File]::WriteAllText("$Prof\BepInEx\config\wubarrk.dvergrallies.cfg", "[5 - Debug]`r`n`r`nEnable Debug Logs = true`r`nDebug Jobs = true`r`n", (New-Object Text.UTF8Encoding($false)))
@@ -69,19 +76,25 @@ if (-not $Port) { Write-Output 'joint: ports 2564-2571 are all in use'; exit 3 }
 $env:SteamAppId = '892970'
 $env:AFHJT_OUT = $Out
 $env:AFHJT_TIMEOUT = "$Timeout"
+$env:AFHJT_SEED = $Seed
+# a rig never returns while a game it started is alive (..\stop-game.ps1): start, wait and stop sit in one try/finally
+. (Join-Path $PSScriptRoot '..\stop-game.ps1')
+$p = $null; $leftAlive = -1; $finished = $false; $exitedEarly = $false
+try {
 $p = Start-Process -FilePath "$Game\valheim_server.exe" -WorkingDirectory $Game -PassThru -WindowStyle Hidden -ArgumentList @(
   '--doorstop-enabled', 'true', '--doorstop-target-assembly', "`"$Prof\BepInEx\core\BepInEx.Preloader.dll`"",
   '-nographics', '-batchmode', '-name', 'AFHJointTest', '-port', "$Port", '-world', 'AFHJoint', '-password', 'afhjoint1234',
   '-public', '0', '-savedir', "`"$Out\saves`"", '-logFile', "`"$Out\console.log`"")
-Write-Output "joint: server pid $($p.Id), port $Port, waiting up to $($Timeout + 240) s for $Out\done.txt"
+Write-Output "joint: server pid $($p.Id), port $Port, world seed $Seed, waiting up to $($Timeout + 240) s for $Out\done.txt"
 $t0 = Get-Date; $finished = $false
 while (-not $p.HasExited -and ((Get-Date) - $t0).TotalSeconds -lt ($Timeout + 240)) {
   Start-Sleep -Seconds 5
   if (Test-Path "$Out\done.txt") { $finished = $true; break }
 }
 $exitedEarly = $p.HasExited
-if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; Start-Sleep -Seconds 3 }
-foreach ($v in 'SteamAppId', 'AFHJT_OUT', 'AFHJT_TIMEOUT') { Remove-Item "Env:\$v" -ErrorAction SilentlyContinue }
+}
+finally { $leftAlive = Stop-RigGame $p $Game }
+foreach ($v in 'SteamAppId', 'AFHJT_OUT', 'AFHJT_TIMEOUT', 'AFHJT_SEED') { Remove-Item "Env:\$v" -ErrorAction SilentlyContinue }
 cmd /c "reg export `"$RegKey`" `"$Out\registry-after.reg`" /y >nul 2>&1"
 $regDiff = @(Compare-Object (Get-Content "$Out\registry-before.reg") (Get-Content "$Out\registry-after.reg"))
 if ($regDiff.Count -gt 0) { cmd /c "reg delete `"$RegKey`" /f >nul 2>&1"; cmd /c "reg import `"$Out\registry-before.reg`" >nul 2>&1" }
@@ -106,7 +119,8 @@ $allErrs | Group-Object | ForEach-Object { "  $($_.Count)x $($_.Name)" } | Selec
 $rows = if (Test-Path "$Out\results.tsv") { @(Get-Content "$Out\results.tsv" -Encoding utf8 | Select-Object -Skip 1) } else { @() }
 $rows += ("{0}`trig`tregistry $RegKey exactly as before after the run`t{1}" -f $(if ($regRestored) { 'PASS' } else { 'FAIL' }), $(if ($regDiff.Count) { 'written by the run; put back' } else { 'untouched' }))
 $rows += ("{0}`trig`t0 error / exception lines naming AwayFromHome, DvergrAllies or the driver`t{1} of {2} error lines" -f $(if ($ours.Count -eq 0) { 'PASS' } else { 'FAIL' }), $ours.Count, $allErrs.Count)
-$rows | Set-Content "$Out\results-all.tsv" -Encoding utf8
+$rows += ("{0}`trig`tno Valheim process from this rig's own game folder is left running when the run ends`t{1} left" -f $(if ($leftAlive -eq 0) { 'PASS' } else { 'FAIL' }), $leftAlive)
+[IO.File]::WriteAllLines("$Out\results-all.tsv", [string[]]$rows, (New-Object System.Text.UTF8Encoding($false)))   # no byte-order mark: with one, the first row never reads as a PASS line (design check)
 $p_ = @($rows | Where-Object { $_ -match "^PASS`t" }).Count
 $f_ = @($rows | Where-Object { $_ -match "^FAIL`t" }).Count
 $n_ = @($rows | Where-Object { $_ -match "^NA`t" }).Count

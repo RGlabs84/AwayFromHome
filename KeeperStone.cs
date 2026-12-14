@@ -165,6 +165,9 @@ namespace AwayFromHome
                 BlastFurnaceOres.Apply();
 
                 if (!EnsureClone()) return;
+                // 1.0.19: the store template goes on BEFORE the prefab is listed in ZNetScene, so a mod that scans the
+                // prefab list for containers (Wonderland's vacuum) finds the stone the first time it looks.
+                KeeperStore.EnsureTemplate(_clone);
                 ApplyCost();   // every pass: the clone outlives a world, and the next world's ObjectDB may know other items
                 RegisterInZNetScene();
                 AddToHammer();

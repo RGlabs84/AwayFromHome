@@ -97,7 +97,12 @@ namespace AwayFromHome
                 // Drawing the outline from the hover text is vanilla's own idiom - the guard stone does
                 // exactly this - and it costs nothing when nobody is looking, because this method only
                 // runs while the crosshair is on the stone. The 0.5s fade lives in the ring itself.
-                if (_ring != null) _ring.Show(pen);
+                // 1.0.19: while THIS stone's leash panel is open, the panel alone drives the outline (KeeperStoneRing.Update shows
+                // the sliders' pen). Vanilla asks for this readout every frame the crosshair rests on the stone (Hud.UpdateCrosshair),
+                // and Shift+E is pressed looking at it, so this call put the SAVED pen back every frame and the live preview never
+                // showed. The readout text itself is unchanged.
+                ZDO here = _nview != null ? _nview.GetZDO() : null;   // a stone destroyed while hovered: no ZDO, no outline, no throw
+                if (_ring != null && here != null && KeeperUIManager.LeashPanelSite != here.m_uid) _ring.Show(pen);
 
                 return line;
             }

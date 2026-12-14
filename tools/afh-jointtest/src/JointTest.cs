@@ -24,6 +24,7 @@ using System.Linq;
 using System.Reflection;
 using AwayFromHome;
 using BepInEx;
+using HarmonyLib;
 using UnityEngine;
 
 namespace AFHJointTest
@@ -57,12 +58,27 @@ namespace AFHJointTest
             if (string.IsNullOrEmpty(Out)) { Logger.LogInfo("AFHJointTest: AFHJT_OUT not set - idle."); return; }
             Directory.CreateDirectory(Out);
             File.WriteAllText(Path.Combine(Out, "results.tsv"), "result\tid\tcheck\tdetail\n");
+            // 2026-12-13: the world seed is PINNED by default (run-joint.ps1 -Seed, env AFHJT_SEED). The 1.0.32 server has no seed
+            // argument (Player_SERVER.il:378191-378658 lists its arguments), and a world it creates takes World.GenerateSeed()
+            // (World.cs:187, Decompiled_1.0.32), so the seed is pinned there. AFHJT_SEED=random keeps a random world for hunting.
+            string seed = Environment.GetEnvironmentVariable("AFHJT_SEED");
+            if (!string.IsNullOrEmpty(seed) && seed != "random")
+            {
+                PinnedSeed = seed;
+                new Harmony("wubarrk.afhjointtest").Patch(AccessTools.Method(typeof(World), nameof(World.GenerateSeed)),
+                    postfix: new HarmonyMethod(typeof(JointTest), nameof(PinSeed)));
+                Log($"world seed pinned to '{seed}'");
+            }
+            else Log("world seed random (hunting mode)");
             StartCoroutine(Guard(Run()));
             float timeout = float.TryParse(Environment.GetEnvironmentVariable("AFHJT_TIMEOUT"), out float t) ? t : 1500f;
             StartCoroutine(Watchdog(timeout));
         }
 
         // ---------------------------------------------------------------------------------------------------------- plumbing
+        static string PinnedSeed;
+        static void PinSeed(ref string __result) { if (PinnedSeed != null) __result = PinnedSeed; }
+
         static void Log(string s) { Debug.Log("[AFHJT] " + s); try { File.AppendAllText(Path.Combine(Out, "driver.log"), $"{DateTime.Now:HH:mm:ss} {s}\n"); } catch { } }
 
         static void Result(string r, string id, string what, string detail = "")
@@ -146,7 +162,15 @@ namespace AFHJointTest
                    ObjectDB.instance == null || ZDOMan.instance == null || WorldGenerator.instance == null || !ZoneSystem.instance.IsActiveAreaLoaded())
                 yield return new WaitForSeconds(1f);
             yield return new WaitForSeconds(10f);
-            Log($"world up; dedicated {ZNet.instance.IsDedicated()}; peers {ZNet.instance.GetPeers().Count}; session {ZDOMan.GetSessionID()}; ZNet time {ZNet.instance.GetTime():O}");
+            // 1.0.19: the world seed, so a scene-dependent result (K5's terrain) can be named and repeated.
+            Log($"world up; dedicated {ZNet.instance.IsDedicated()}; peers {ZNet.instance.GetPeers().Count}; session {ZDOMan.GetSessionID()}; ZNet time {ZNet.instance.GetTime():O}; world seed '{WorldGenerator.instance?.m_world?.m_seedName}' ({WorldGenerator.instance?.m_world?.m_seed})");
+            string seedName = WorldGenerator.instance?.m_world?.m_seedName ?? "";
+            if (PinnedSeed != null)
+                Check(seedName == PinnedSeed, "W0", "the world was made from the pinned seed (the scene is the same every run)",
+                      $"pinned '{PinnedSeed}', world '{seedName}' ({WorldGenerator.instance?.m_world?.m_seed})");
+            else
+                Result("NA", "W0", "the world was made from a pinned seed",
+                       $"random world (hunting mode): seed '{seedName}' ({WorldGenerator.instance?.m_world?.m_seed}); a random-world run is evidence for a hunt, not a gate verdict");
 
             // ---- configuration (live entries; nothing on disk changes) ----
             SetCfg(Configuration.enabled, false);                 // the keeper waits until the scene is staged
@@ -252,7 +276,14 @@ namespace AFHJointTest
 
             // food in the stone's store for the hunger visit (the Dvergr's own taming food)
             Container store = null;
-            for (int i = 0; i < 40 && store == null; i++) { store = stone.GetComponentInChildren<Container>(true); if (store == null) yield return new WaitForSeconds(0.25f); }
+            // 1.0.19: by name (the Wonderland contract's child AFH_Store), and only once it is active: the prefab now carries the
+            // store as an INACTIVE template, so "any Container in the children" would find the template before Start mounts it
+            for (int i = 0; i < 40 && store == null; i++)
+            {
+                Transform st = stone.transform.Find(KeeperStore.ChildName);
+                store = st != null && st.gameObject.activeSelf ? st.GetComponent<Container>() : null;
+                if (store == null) yield return new WaitForSeconds(0.25f);
+            }
             string food = taming.Split(',').Select(s => s.Trim()).FirstOrDefault(s => s.Length > 0 && ObjectDB.instance.GetItemPrefab(s) != null);
             if (store == null || food == null) { Result("NA", "S5", "stock the Keeper Stone's store with Dvergr food", $"store {store != null}, food '{food}' from '{taming}'"); yield break; }
             store.GetInventory().AddItem(ObjectDB.instance.GetItemPrefab(food), 10);
@@ -282,7 +313,12 @@ namespace AFHJointTest
             SiteRegistry.RequestImmediateRescan();
             Visit v1 = new Visit("V1");
             yield return WaitHolding(ST, v1);
-            if (!v1.Held) { Result("FAIL", "K0", "the keeper holds the site within 240 s of being switched on", $"phase '{KeeperManager.ActivePhase}', active site {KeeperManager.ActiveSiteId}"); yield break; }
+            // K0 prints its time either way (1.0.19): the rescan request above now waits 2 s, the 10 s floor and any scan in progress
+            // (SiteRegistry.QueueRescan), where 1.0.18 and ec3eb8f1 started the scan at once. Earlier figures, from driver.log's
+            // "V1: holding after" line: 4 s in run 20261213-134454 (1.0.18) and 4 s in run 20261213-140904 (ec3eb8f1), same pinned seed.
+            string k0Time = $"held after {v1.Seconds:0.0} s of the 240 s budget (earlier: 4 s in 20261213-134454 on 1.0.18, 4 s in 20261213-140904 on ec3eb8f1)";
+            if (!v1.Held) { Result("FAIL", "K0", "the keeper holds the site within 240 s of being switched on", $"NOT {k0Time}; phase '{KeeperManager.ActivePhase}', active site {KeeperManager.ActiveSiteId}"); yield break; }
+            Result("PASS", "K0", "the keeper holds the site within 240 s of being switched on", k0Time);
             long me = ZDOMan.GetSessionID();
             Check(Z(W).GetOwner() == me && Z(CH).GetOwner() == me, "K1", "the keeper claimed the worker and its chest from the offline owner",
                 $"worker owner {Z(W).GetOwner()}, chest owner {Z(CH).GetOwner()}, server session {me}");
@@ -381,6 +417,7 @@ namespace AFHJointTest
                 if (KeeperManager.ActivePhase == "Holding" && KeeperManager.ActiveSiteId == stone) { v.Held = true; break; }
                 yield return new WaitForSeconds(0.25f);
             }
+            v.Seconds = Time.realtimeSinceStartup - t0;
             Log($"{v.Name}: {(v.Held ? "holding" : "NOT holding")} after {Time.realtimeSinceStartup - t0:0} s (phase {KeeperManager.ActivePhase})");
         }
 

@@ -1,0 +1,146 @@
+{
+  "schema": 1,
+  "repo": "https://github.com/RGlabs84/AwayFromHome",
+  "tag": "v{version}",
+  "plan": {
+    "new_in": [
+      {
+        "id": "store-size",
+        "claim": "The store's size",
+        "visible": true
+      },
+      {
+        "id": "vacuum",
+        "claim": "Wonderland's vacuum",
+        "visible": false,
+        "why": "a transfer on the server: the store window looks the same as any chest's"
+      },
+      {
+        "id": "crafting-source",
+        "claim": "Crafting and building with Wonderland",
+        "visible": false,
+        "why": "a server-side rule: the crafting menu looks the same whichever chest it counts from"
+      },
+      {
+        "id": "admin-guard",
+        "claim": "Removing a stocked stone from the admin panel",
+        "visible": false,
+        "why": "the refusal is a line in the admin panel, shown in that window's own shot"
+      }
+    ],
+    "windows": [
+      {
+        "id": "leash-window",
+        "claim": "sliders open, and the outline follows them live"
+      },
+      {
+        "id": "admin-panel",
+        "claim": "Every Keeper Stone on the server, in one window, on F7"
+      }
+    ]
+  },
+  "shots": [
+    {
+      "file": "screenshots/01-hero.jpg",
+      "sha256": "71115f7ba8165dfcf9189e21a823a63364cac0877df341ad79c2cfa4f6709639",
+      "kind": "hero",
+      "covers": "hero",
+      "shows": "the Keeper Stone (a stump with blue speckled mushroom caps, a wrapped brown band, roots) in the middle of its round leash outline, four tamed boars around it, at midday in open meadow",
+      "mod_version": "1.0.19",
+      "game_version": "1.0.32",
+      "date": "2026-12-13",
+      "resolution": "1920x1080",
+      "method": "autotest",
+      "rig": "tools/afh-autotest/run-autotest.ps1",
+      "dll_sha256": "8066ca3654522f86baf4c46efd123540464b5e8e7300698a8ce58478cc029f31",
+      "claim": "Raise a Keeper Stone, walk away, and that place keeps living",
+      "frame": {
+        "overlay": "none",
+        "names": "none",
+        "paths": "none"
+      },
+      "rebuilt_ok": "Rebuilt 2026-12-13 for four changes, none in frame: the line-ending pin (commit 4f077f7; 72 identity bytes against 8066ca36), the restocker's hand-over to a smelter (RPC_AddOre's argument and a guard), the offline catch-up's clamp and repair of a station's start time, and the guard's warning text. No station, restocking or catch-up is in any picture; the windows, readouts and store shown are unchanged."
+    },
+    {
+      "file": "screenshots/02-store-size.jpg",
+      "sha256": "1a182eaace205624e22a1afca92e3c0884249f57f4e7a48736744e3d29480633",
+      "kind": "new-in",
+      "covers": "store-size",
+      "shows": "the Keeper Stone's store open at 6 columns by 3 rows (StoreWidth 6, StoreHeight 3): a full row of six stacks, a full column of three, the stump behind",
+      "mod_version": "1.0.19",
+      "game_version": "1.0.32",
+      "date": "2026-12-13",
+      "resolution": "1920x1080",
+      "method": "autotest",
+      "rig": "tools/afh-autotest/run-autotest.ps1",
+      "dll_sha256": "8066ca3654522f86baf4c46efd123540464b5e8e7300698a8ce58478cc029f31",
+      "frame": {
+        "overlay": "none",
+        "names": "none",
+        "paths": "none"
+      },
+      "rebuilt_ok": "Rebuilt 2026-12-13 for four changes, none in frame: the line-ending pin (commit 4f077f7; 72 identity bytes against 8066ca36), the restocker's hand-over to a smelter (RPC_AddOre's argument and a guard), the offline catch-up's clamp and repair of a station's start time, and the guard's warning text. No station, restocking or catch-up is in any picture; the windows, readouts and store shown are unchanged."
+    },
+    {
+      "file": "screenshots/03-leash-window.jpg",
+      "sha256": "aac5f307afc19f51498f74fea98e0712b4e107a2fcd4680942a767f4fd66a908",
+      "kind": "window",
+      "covers": "leash-window",
+      "shows": "the leash window open, Square picked at a 12 m side, beside the mushroom-capped Keeper Stone, its square outline drawn on the grass",
+      "mod_version": "1.0.19",
+      "game_version": "1.0.32",
+      "date": "2026-12-13",
+      "resolution": "1920x1080",
+      "method": "autotest",
+      "rig": "tools/afh-autotest/run-autotest.ps1",
+      "dll_sha256": "8066ca3654522f86baf4c46efd123540464b5e8e7300698a8ce58478cc029f31",
+      "frame": {
+        "overlay": "none",
+        "names": "none",
+        "paths": "none"
+      },
+      "rebuilt_ok": "Rebuilt 2026-12-13 for four changes, none in frame: the line-ending pin (commit 4f077f7; 72 identity bytes against 8066ca36), the restocker's hand-over to a smelter (RPC_AddOre's argument and a guard), the offline catch-up's clamp and repair of a station's start time, and the guard's warning text. No station, restocking or catch-up is in any picture; the windows, readouts and store shown are unchanged."
+    },
+    {
+      "file": "screenshots/05-admin-panel.jpg",
+      "sha256": "a8bd38cc035fc89a5035b11e392f7c5dcb28be0666747375a1057e42d5b911e6",
+      "kind": "window",
+      "covers": "admin-panel",
+      "shows": "the F7 admin panel listing the Keeper Stone (owned by the rig's test character), with the red refusal line for a stone that still holds 10 items",
+      "mod_version": "1.0.19",
+      "game_version": "1.0.32",
+      "date": "2026-12-13",
+      "resolution": "1920x1080",
+      "method": "autotest",
+      "rig": "tools/afh-autotest/run-autotest.ps1",
+      "dll_sha256": "8066ca3654522f86baf4c46efd123540464b5e8e7300698a8ce58478cc029f31",
+      "frame": {
+        "overlay": "none",
+        "names": "none",
+        "paths": "none"
+      },
+      "rebuilt_ok": "Rebuilt 2026-12-13 for four changes, none in frame: the line-ending pin (commit 4f077f7; 72 identity bytes against 8066ca36), the restocker's hand-over to a smelter (RPC_AddOre's argument and a guard), the offline catch-up's clamp and repair of a station's start time, and the guard's warning text. No station, restocking or catch-up is in any picture; the windows, readouts and store shown are unchanged."
+    },
+    {
+      "file": "screenshots/04-stone-away-from-pen.jpg",
+      "sha256": "fe396b0c08798561d74eb31f6be60cecbe033f65c456bf860c24d86e3fd1771d",
+      "kind": "feature",
+      "covers": "stone-away-from-pen",
+      "shows": "the mushroom-capped Keeper Stone with its whole hover readout (raised by the rig's test character), the red line: all 3 animals live outside this leash",
+      "mod_version": "1.0.19",
+      "game_version": "1.0.32",
+      "date": "2026-12-13",
+      "resolution": "1920x1080",
+      "method": "autotest",
+      "rig": "tools/afh-autotest/run-autotest.ps1",
+      "dll_sha256": "8066ca3654522f86baf4c46efd123540464b5e8e7300698a8ce58478cc029f31",
+      "claim": "A stone away from its pen leaves the herd be",
+      "frame": {
+        "overlay": "subject",
+        "names": "none",
+        "paths": "none"
+      },
+      "rebuilt_ok": "Rebuilt 2026-12-13 for four changes, none in frame: the line-ending pin (commit 4f077f7; 72 identity bytes against 8066ca36), the restocker's hand-over to a smelter (RPC_AddOre's argument and a guard), the offline catch-up's clamp and repair of a station's start time, and the guard's warning text. No station, restocking or catch-up is in any picture; the windows, readouts and store shown are unchanged."
+    }
+  ]
+}

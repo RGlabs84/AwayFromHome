@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using HarmonyLib;
 using ServerSync;
 using UnityEngine;
 
@@ -73,6 +74,7 @@ namespace AwayFromHome
             // versioned parser.
             ZRoutedRpc.instance.Register<ZDOID, int, float, float, float>(SetLeashRpc, RPC_SetLeash);
             ZRoutedRpc.instance.Register<bool, string>(ReplyRpc, RPC_Reply);
+            ZRoutedRpc.instance.Register(RescanRpc, RPC_RequestRescan);
         }
 
         // ---- reading ----
@@ -205,9 +207,98 @@ namespace AwayFromHome
         /// player does not wait out the scan interval to see it appear.</summary>
         public static void RequestImmediateRescan()
         {
-            if (ZNet.instance == null || !ZNet.instance.IsServer()) return;
-            if (Plugin.Instance == null) return;
-            Plugin.Instance.StartCoroutine(Rescan());
+            if (ZNet.instance == null || Plugin.Instance == null) return;
+            if (ZNet.instance.IsServer()) { QueueRescan(); return; }
+
+            // 1.0.19: a CLIENT asks the server. Placement (Piece.SetCreator) and a knock-down run on the client that owns the
+            // stone, and this used to return here doing nothing, so on a dedicated server a new stone reached the site index
+            // only at the next StoneScanIntervalSeconds (300 s): until then the hammer's MaxSitesPerPlayer check could not count
+            // it, and the F7 list lagged. The client asserts nothing; the server runs its own scan (RPC_RequestRescan).
+            try { ZRoutedRpc.instance?.InvokeRoutedRPC(RescanRpc); }
+            catch (Exception ex) { Plugin.Log.LogError($"AwayFromHome: asking the server for a site rescan failed (non-fatal). Reason: {ex}"); }
+        }
+
+        private const string RescanRpc = "AwayFromHome_RequestRescan";
+        private static bool _rescanPending;   // a RescanSoon is scheduled or running
+        private static bool _rescanAgain;     // a request came while one was pending: one more scan after it
+        private static float _lastForcedScanAt = -1000f;
+        internal static int ForcedScans;      // how many forced scans have run (the smoke's K0b counts them)
+
+        // THE FLOOR. One scan is one pass over EVERY ZDO in the world: ZDOMan.GetAllZDOsWithPrefabIterative walks all 262,144
+        // sectors (ZNet.cs:339 new ZDOMan(512)) comparing each ZDO's prefab hash, 400 populated sectors a frame; on a mature
+        // server that is about a million compares over some 50 frames, whatever the number of stones. At most one forced scan
+        // every 10 s keeps a flood of requests to well under a tenth of the frame time, while a placement still counts within
+        // about 12 s instead of the 300 s periodic scan.
+        private const float ForcedScanFloorSeconds = 10f;
+
+        // Server side of a client's request. It carries no argument: the server finds new stones itself. It is taken only from a
+        // CONNECTED PLAYER, identified by the connection the packet arrived on, never by the sender id inside the packet (that
+        // id is the client's own claim; ROUTED-RPC-SENDER-AND-COMPANION-LINK-FACTS.md section 1). Requests COALESCE: one that
+        // arrives while a scan is pending only marks one more as owed. (A first version dropped requests inside a 2 s window:
+        // player B placing 1.5 s after player A could miss A's scan and wait for the 300 s one.)
+        private static void RPC_RequestRescan(long sender)
+        {
+            ZNetPeer peer = ArrivedPeer();
+            if (peer == null || peer.m_uid != sender || !peer.IsReady() || peer.m_characterID.IsNone()) return;
+            QueueRescan();
+        }
+
+        private static void QueueRescan()
+        {
+            if (ZNet.instance == null || !ZNet.instance.IsServer() || Plugin.Instance == null) return;
+            if (_rescanPending) { _rescanAgain = true; return; }
+            _rescanPending = true;
+            Plugin.Instance.StartCoroutine(RescanSoon());
+        }
+
+        // 2 s late, so a ZDO a client just created or removed has reached the server before the scan reads the world; never
+        // sooner than the floor after the last forced scan; never two scans at once (a scan already running, the periodic one
+        // included, is waited out, not raced). A request that comes meanwhile is owed one more pass, and gets it.
+        private static IEnumerator RescanSoon()
+        {
+            try
+            {
+                do
+                {
+                    _rescanAgain = false;
+                    yield return new WaitForSeconds(2f);
+                    while (Time.realtimeSinceStartup < _lastForcedScanAt + ForcedScanFloorSeconds) yield return new WaitForSeconds(0.5f);
+                    while (_scanning) yield return null;
+                    _lastForcedScanAt = Time.realtimeSinceStartup;
+                    ForcedScans++;
+                    yield return Rescan();
+                }
+                while (_rescanAgain);
+            }
+            finally { _rescanPending = false; }
+        }
+
+        // ---- who really sent a routed RPC ----
+        // Vanilla ZRoutedRpc.RPC_RoutedRPC (decompile ZRoutedRpc.cs:175) reads the sender id from the packet and never compares
+        // it with the connection the packet came in on, then calls the handler synchronously. This prefix notes that connection
+        // for the handlers below; the finalizer clears it whatever happens. It never skips the original and changes nothing, so
+        // it sits safely beside another mod's prefix on the same method (Wonderland's gate).
+        private static ZRpc _arrivedOn;
+
+        [HarmonyPatch(typeof(ZRoutedRpc), "RPC_RoutedRPC")]
+        public static class RoutedRpcArrival
+        {
+            [HarmonyPrefix] private static void Prefix(ZRpc rpc) => _arrivedOn = rpc;
+            [HarmonyFinalizer] private static Exception Finalizer(Exception __exception) { _arrivedOn = null; return __exception; }
+        }
+
+        // The peer the routed RPC now being handled came in on; null when it was called in-process (no connection).
+        private static ZNetPeer ArrivedPeer() => _arrivedOn != null && ZNet.instance != null ? ZNet.instance.GetPeer(_arrivedOn) : null;
+
+        // True when the packet came in on a connection whose own id is NOT the sender it claims: a forged sender. In-process
+        // calls (a host's own request) have no connection and keep the old behaviour.
+        private static bool ForgedSender(long sender)
+        {
+            if (_arrivedOn == null) return false;
+            ZNetPeer peer = ArrivedPeer();
+            if (peer != null && peer.m_uid == sender) return false;
+            Plugin.Log.LogWarning($"AwayFromHome: dropped a request that claimed sender {sender} but came in on {(peer != null ? "peer " + peer.m_uid : "an unknown connection")}.");
+            return true;
         }
 
         // ---- admin removal ----
@@ -221,6 +312,7 @@ namespace AwayFromHome
         private static void RPC_AdminRemove(long sender, ZDOID id)
         {
             if (ZNet.instance == null || !ZNet.instance.IsServer()) return;
+            if (ForgedSender(sender)) return;   // 1.0.19: the admin check below keys on the sender; it must be the real one
             try
             {
                 if (!IsAuthorizedAdmin(sender))
@@ -276,6 +368,7 @@ namespace AwayFromHome
         private static void RPC_SetLeash(long sender, ZDOID id, int shape, float halfX, float halfZ, float yaw)
         {
             if (ZNet.instance == null || !ZNet.instance.IsServer()) return;
+            if (ForgedSender(sender)) return;   // 1.0.19: the owner and admin checks below key on the sender; it must be the real one
             try
             {
                 ZDO zdo = ZDOMan.instance?.GetZDO(id);

@@ -10,7 +10,7 @@ namespace AwayFromHome
     {
         public const string PluginGUID = "wubarrk.AwayFromHome";
         public const string PluginName = "AwayFromHome";
-        public const string PluginVersion = "1.0.18";
+        public const string PluginVersion = "1.0.19";
 
         private readonly Harmony _harmony = new Harmony(PluginGUID);
 
@@ -26,6 +26,7 @@ namespace AwayFromHome
             typeof(SnapGuard),
             typeof(TraderRepair),
             typeof(AFHLocalizationPatches),
+            typeof(SiteRegistry.RoutedRpcArrival),
         };
 
         public static Plugin Instance;

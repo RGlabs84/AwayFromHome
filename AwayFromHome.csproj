@@ -4,7 +4,7 @@
     <TargetFramework>net48</TargetFramework>
     <AssemblyName>AwayFromHome</AssemblyName>
     <Description>Keeps ranches breeding, smelters smelting, and outposts running while you're elsewhere in the world.</Description>
-    <Version>1.0.18</Version>
+    <Version>1.0.19</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <RootNamespace>AwayFromHome</RootNamespace>
@@ -31,6 +31,9 @@
     <!-- 1.0.16: the CANONICAL shared menu theme (libs-Tools/SharedUI), linked as Let It Grow does - never copied into
          this project (the old local copy, AFHUITheme, had drifted from it and is gone). -->
     <Compile Include="..\libs-Tools\SharedUI\GiltFrameTheme.cs" Link="UI\GiltFrameTheme.cs" />
+    <!-- 1.0.19 (hard rule 2): the SHARED ServerSync, linked. Until 1.0.18 this project compiled a private copy at its root
+         (byte-identical to libs-Tools\ServerSync.cs on 2026-12-13, so nothing changes in the built DLL's behaviour). -->
+    <Compile Include="..\libs-Tools\ServerSync.cs" Link="ServerSync.cs" />
     <None Remove="Unity\**" />
     <EmbeddedResource Remove="Unity\**" />
   </ItemGroup>

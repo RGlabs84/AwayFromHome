@@ -51,6 +51,7 @@ namespace AwayFromHome
         private ZNetView _nview;
         private float _hideAt;
         private bool _shown;
+        private bool _panelDriven;
 
         /// <summary>
         /// Takes the segment prefab and ground-raycast mask off any vanilla ground-outline marker. Called
@@ -159,8 +160,14 @@ namespace AwayFromHome
             if (_nview != null && _nview.IsValid() && KeeperUIManager.LeashPanelSite == _nview.GetZDO().m_uid)
             {
                 Show(KeeperUIManager.LeashPanelPen(transform.position));
+                _panelDriven = true;
                 return;
             }
+
+            // 1.0.19: the panel just closed (Apply or Cancel). Its preview goes at once instead of lingering for HideAfter; if
+            // the crosshair is still on the stone, the readout draws the SAVED pen again this same frame (Hud.UpdateCrosshair
+            // runs after Update), so an abandoned preview is never left on the ground.
+            if (_panelDriven) { _panelDriven = false; Hide(); return; }
 
             if (_shown && Time.time >= _hideAt) Hide();
         }
